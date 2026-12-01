@@ -1007,7 +1007,7 @@ function whichPlayer(code, field) {
   return -1;
 }
 addEventListener('keydown', e => {
-  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Slash', 'Enter'].includes(e.code)) e.preventDefault();
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Slash', 'Enter', 'Tab'].includes(e.code)) e.preventDefault();
   keyDown.add(e.code);
   if (e.repeat) return;
   audio();
@@ -1028,6 +1028,7 @@ addEventListener('keydown', e => {
     }
     return;
   }
+  if (state === 'play' && (e.code === 'KeyM' || e.code === 'Tab')) { mapOpen = !mapOpen; return; }
   const jp = whichPlayer(e.code, 'jump'), ap = whichPlayer(e.code, 'act');
   if (isGuest()) {
     if (ap >= 0 || (jp >= 0 && dialog)) net.act++;
@@ -1058,6 +1059,7 @@ cv.addEventListener('pointerdown', e => {
     const n = menuRows().length, lay = titleLayout(n);
     for (let i = 0; i < n; i++) { const ry = lay.rowY(i); if (x > 262 && x < 700 && y > ry - 24 && y < ry + 20) { menuPick(i + 1); return; } }
   } else if (state === 'lobby' && y > 428 && y < 452 && x > 400 && x < 560) leaveOnline();
+  else if (state === 'play' && y > VIEW_H + 9 && y < VIEW_H + 39 && x > MAP_BTN[0] && x < MAP_BTN[0] + MAP_BTN[1]) mapOpen = !mapOpen;
   else if (state === 'end' && endT > 2 && !isGuest()) { if (net) startGame(); else state = 'title'; }
 });
 addEventListener('blur', () => { keyDown.clear(); });
@@ -2403,6 +2405,7 @@ function wrap(text, maxW) {
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
   if (cur) lines.push(cur); return lines;
 }
+const MAP_BTN = [380, 84]; // x and width of the Map button in the bottom bar
 function drawHUD() {
   const Y = VIEW_H;
   ctx.fillStyle = '#3b2f46'; ctx.fillRect(0, Y, 960, HUD);
@@ -2422,13 +2425,18 @@ function drawHUD() {
   if (net) {
     const me = myCat();
     ctx.fillStyle = me ? '#ffb59e' : '#a6e3b5';
-    ctx.fillText(`Online · you are ${CAT_COL[me].name} · move WASD/arrows · jump Space/Enter · interact F or /`, 820, Y + 30);
+    ctx.fillText(`Online · you are ${CAT_COL[me].name} · WASD/arrows · Space/Enter jump · F or / use`, 860, Y + 30);
     ctx.fillStyle = '#cbbfd8'; ctx.fillText('Esc leave', 944, Y + 30);
   } else {
-    ctx.fillStyle = '#a6e3b5'; ctx.fillText('Moss: WASD · Space jump · F interact · Q/E camera', 640, Y + 22);
-    ctx.fillStyle = '#ffb59e'; ctx.fillText('Ember: arrows · Enter jump · / interact · , . camera', 640, Y + 39);
-    ctx.fillStyle = '#cbbfd8'; ctx.fillText('R reset crates', 944, Y + 22); ctx.fillText('Esc save & quit', 944, Y + 39);
+    ctx.fillStyle = '#a6e3b5'; ctx.fillText('Moss: WASD · Space jump · F use · Q/E camera', 800, Y + 22);
+    ctx.fillStyle = '#ffb59e'; ctx.fillText('Ember: arrows · Enter jump · / use · , . camera', 800, Y + 39);
+    ctx.fillStyle = '#cbbfd8'; ctx.fillText('R crates', 944, Y + 22); ctx.fillText('Esc save & quit', 944, Y + 39);
   }
+  // map button
+  ctx.fillStyle = mapOpen ? '#f2c14e' : 'rgba(242,193,78,.18)'; rrect(MAP_BTN[0], Y + 9, MAP_BTN[1], 30, 10); ctx.fill();
+  ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 1.5; rrect(MAP_BTN[0], Y + 9, MAP_BTN[1], 30, 10); ctx.stroke();
+  ctx.fillStyle = mapOpen ? '#3b2a1c' : '#ffe9b0'; ctx.font = 'bold 13px Georgia'; ctx.textAlign = 'center';
+  ctx.fillText('Map (M)', MAP_BTN[0] + MAP_BTN[1] / 2, Y + 29);
   if (savedFlash > 0) {
     savedFlash -= 1 / 60;
     ctx.globalAlpha = Math.min(1, savedFlash * 2); ctx.textAlign = 'right'; ctx.font = 'italic 12px Georgia'; ctx.fillStyle = '#c9f2c9';
@@ -2473,7 +2481,7 @@ function drawToast() {
   if (toastT <= 0 || !toastMsg) return;
   ctx.globalAlpha = Math.min(1, toastT * 2);
   ctx.font = '16px Georgia'; const w = ctx.measureText(toastMsg).width + 40;
-  const y = dialog ? 30 : VIEW_H - 54;
+  const y = dialog ? 30 : VIEW_H - 196;
   ctx.fillStyle = 'rgba(43,34,53,.9)'; rrect(480 - w / 2, y, w, 36, 18); ctx.fill();
   ctx.fillStyle = '#fff4dc'; ctx.textAlign = 'center'; ctx.fillText(toastMsg, 480, y + 24);
   ctx.globalAlpha = 1;
@@ -2582,6 +2590,140 @@ function drawChallengeUI(v, time) {
   }
 }
 let lastFrameDt = 0.016;
+// ---------- map ----------
+// A top-down picture of the village, redrawn when gates/doors/bridges change or night falls.
+const MT = 17, mapCanvas = document.createElement('canvas');
+mapCanvas.width = W * MT; mapCanvas.height = H * MT;
+let mapSig = '', mapOpen = false;
+const MAP_LABELS = [[6, 9.6, 'Bell Tower'], [18, 9.4, 'Market Square'], [29.5, 7.4, 'Castle Courtyard'], [6, 17, 'Cottage Lane'], [18.3, 15.3, 'Village Green'], [27.5, 24.6, "Tansy's Garden"], [43, 8.2, 'Old Keep'], [43, 21.5, 'Flooded Cellar']];
+function renderMapImage() {
+  const g = mapCanvas.getContext('2d'), T = MT;
+  const col = { '#': '#6e6252', R: '#5d5248', H: '#b5552f', T: '#3f7a4a', S: '#c8423b', L: '#c9bb98', W: '#4f86b0', F: '#a0703f', '.': '#86b562', ',': '#cdbf9c', '*': '#9cc276',
+    '~': '#5aa6d6', _: '#a77446', '^': '#9d9384', '>': '#f2c14e', y: '#cdbf9c', Y: '#4a4a52', Z: '#cdbf9c', '+': '#8b5a2b', '/': '#cdbf9c', n: '#8b5a2b', m: '#9b6a3f',
+    p: '#a35a3c', q: '#d9b565', k: '#cdbf9c', j: '#cdbf9c', P: '#86b562', X: '#4a4a52', Q: '#cdbf9c', g: '#3f7a3a', G: '#f2c14e', U: '#cdbf9c', o: '#6e6252' };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const ch = grid[y][x], X = x * T, Y = y * T;
+    g.fillStyle = x > 35 && ch === '~' ? '#2f6b5e' : col[ch] || (isPlate(ch) ? '#cdbf9c' : isGate(ch) ? '#cdbf9c' : '#86b562');
+    g.fillRect(X, Y, T, T);
+    if (ch === 'H') { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(X, Y + T - 4, T, 4); }
+    if (ch === 'T') { g.fillStyle = '#86b562'; g.fillRect(X, Y, T, T); g.fillStyle = '#3f7a4a'; g.beginPath(); g.arc(X + T / 2, Y + T / 2, T * 0.45, 0, 7); g.fill(); }
+    if (isPlate(ch)) { g.fillStyle = PLATE_COL[ch]; g.beginPath(); g.arc(X + T / 2, Y + T / 2, T * 0.34, 0, 7); g.fill(); }
+    if (isGate(ch)) { g.fillStyle = PLATE_COL[ch.toLowerCase()]; for (let i = 0; i < 3; i++) g.fillRect(X + 3 + i * 5, Y + 2, 2, T - 4); }
+    if (ch === 'o') { g.fillStyle = '#4f9d69'; g.fillRect(X + 4, Y + 4, T - 8, T - 8); }
+    if (ch === 'y') { g.fillStyle = '#c8423b'; g.beginPath(); g.arc(X + T / 2, Y + T / 2, 4, 0, 7); g.fill(); }
+    if (ch === 'Y' || ch === 'X') { g.fillStyle = '#9a9aa2'; for (let i = 0; i < 3; i++) g.fillRect(X + 3 + i * 5, Y + 2, 2, T - 4); }
+    if (ch === 'G') { g.fillStyle = '#7a5a14'; g.fillRect(X + 6, Y + 6, 5, 6); }
+    if (ch === 'P') { g.fillStyle = '#efe3c8'; g.beginPath(); g.arc(X + T / 2, Y + T / 2, 3, 0, 7); g.fill(); }
+    if (ch === 'S') { g.fillStyle = '#f3e6cc'; for (let i = 0; i < 3; i++) g.fillRect(X + 2 + i * 6, Y, 3, T); }
+  }
+  if (night < 1) { // the keep and cellar stay hidden until nightfall
+    g.fillStyle = 'rgba(30,26,44,.82)'; g.fillRect(36 * T, 0, (W - 36) * T, H * T);
+    g.fillStyle = '#d8c9e6'; g.font = 'italic 15px Georgia'; g.textAlign = 'center'; g.fillText('Opens at night', 43.5 * T, 14 * T);
+  }
+}
+function syncMapImage() {
+  const sig = grid.map(r => r.join('')).join('') + (night >= 1 ? 'N' : 'D');
+  if (sig !== mapSig) { mapSig = sig; renderMapImage(); }
+}
+function objective() {
+  const has = (kind, x, y) => items.some(it => it.kind === kind && (x === undefined || (it.x === x && it.y === y)));
+  if (!talked.has(0)) return { text: 'Talk to Barley the Sheepdog in Cottage Lane', x: 7, y: 18 };
+  if (has('piece', 22, 15)) return { text: 'Get the bell piece on the Village Green, past the gold gate', x: 22, y: 15 };
+  if (has('piece', 33, 16)) return { text: "Bridge the brook in Tansy's Garden for the next bell piece", x: 33, y: 16 };
+  if (!levers.done) return { text: 'Pull both levers in Market Square at the same time', x: 22, y: 6 };
+  if (has('piece', 30, 2)) return { text: 'Climb the castle ledges for the last bell piece', x: 30, y: 2 };
+  if (grid.some(r => r.includes('+'))) return has('key') ? { text: 'Grab the tower key on the castle ledges', x: 32, y: 3 } : { text: 'Take the key to the bell tower door, by Brother Thistle', x: 12, y: 6 };
+  if (night < 1) return { text: 'Stand together under the bell in the tower', x: 5.5, y: 5.5 };
+  if (grid.some(r => r.includes('G'))) {
+    const k = items.find(it => it.kind === 'gkey');
+    if (k) return { text: k.y < 13 ? 'Sneak through the Old Keep to the giant key' : 'Ride the rafts to the giant key on the cellar island', x: k.x, y: k.y };
+    return { text: 'Turn both giant keys in the padlock at the same time', x: PADLOCK[0], y: PADLOCK[1] };
+  }
+  return { text: 'Talk to the magpie in the treasure room', x: 45, y: 26 };
+}
+function drawStar(x, y, r, time) {
+  const s = r * (1 + Math.sin(time * 5) * 0.15);
+  ctx.fillStyle = '#ffd84a'; ctx.strokeStyle = '#7a4a1a'; ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? s * 0.45 : s; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+}
+function drawCatMarker(c, x, y, r) {
+  ctx.fillStyle = '#fff'; circle(x, y, r + 1.5);
+  ctx.fillStyle = c.id ? '#45464d' : '#9a9ca6'; circle(x, y, r);
+  ctx.fillStyle = CAT_COL[c.id].scarf;
+  const fx = Math.sin(c.ang), fz = Math.cos(c.ang);
+  ctx.beginPath(); ctx.moveTo(x + fx * (r + 5), y + fz * (r + 5)); ctx.lineTo(x - fz * r * 0.7, y + fx * r * 0.7); ctx.lineTo(x + fz * r * 0.7, y - fx * r * 0.7); ctx.fill();
+}
+// everything that moves or can be collected, drawn over the map image at scale s with origin (ox, oy)
+function drawMapMarkers(ox, oy, s, time, full) {
+  const P = (x, y) => [ox + (x + 0.5) * s, oy + (y + 0.5) * s];
+  for (const it of items) {
+    if (it.kind === 'fish' && !full) continue;
+    if (it.x > 35 && night < 1) continue;
+    const [x, y] = P(it.x, it.y);
+    if (it.kind === 'piece') { ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.moveTo(x, y - s * 0.45); ctx.lineTo(x + s * 0.3, y); ctx.lineTo(x, y + s * 0.45); ctx.lineTo(x - s * 0.3, y); ctx.fill(); }
+    else if (it.kind === 'fish') { ctx.fillStyle = '#7ec3e8'; ellipse(x, y, s * 0.3, s * 0.16); }
+    else if (it.kind === 'basket') {
+      ctx.fillStyle = '#b0864a'; rrect(x - s * 0.3, y - s * 0.1, s * 0.6, s * 0.32, 3); ctx.fill();
+      ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y - s * 0.1, s * 0.22, Math.PI, 0); ctx.stroke();
+    } else { ctx.strokeStyle = '#e0a92e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x - s * 0.15, y, s * 0.16, 0, 7); ctx.moveTo(x, y); ctx.lineTo(x + s * 0.35, y); ctx.stroke(); }
+  }
+  NPCS.forEach((n, i) => {
+    if (n.x > 35 && night < 1) return;
+    const [x, y] = P(n.x, n.y);
+    ctx.fillStyle = '#fff4dc'; circle(x, y, s * 0.32);
+    ctx.fillStyle = talked.has(i) ? '#8a7a6a' : '#c8423b'; ctx.font = `bold ${Math.round(s * 0.5)}px Georgia`; ctx.textAlign = 'center'; ctx.fillText(talked.has(i) ? '•' : '!', x, y + s * 0.18);
+  });
+  if (watchActive()) GUARDS.forEach(g => { const st = guardState(g), [x, y] = P(st.x, st.z); ctx.fillStyle = '#ff8a3a'; circle(x, y, s * 0.3); });
+  const goal = objective();
+  if (goal) { const [x, y] = P(goal.x, goal.y); drawStar(x, y, s * 0.6, time); }
+  cats.forEach(c => { const [x, y] = P(c.px, c.pz); drawCatMarker(c, x, y, Math.max(4, s * 0.32)); });
+}
+function drawFullMap(time) {
+  syncMapImage();
+  const s = 17, w = W * s, h = H * s, ox = (960 - w) / 2, oy = 78;
+  ctx.fillStyle = 'rgba(20,16,30,.82)'; ctx.fillRect(0, 0, 960, VIEW_H);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#fff1d0'; ctx.font = 'bold 24px Georgia'; ctx.fillText('Map of Pawsbury', 480, 34);
+  const goal = objective();
+  ctx.font = 'italic 15px Georgia'; ctx.fillStyle = '#ffd84a'; ctx.fillText('★ Next: ' + goal.text, 480, 60);
+  ctx.drawImage(mapCanvas, ox, oy, w, h);
+  ctx.strokeStyle = '#fff1d0'; ctx.lineWidth = 2; ctx.strokeRect(ox, oy, w, h);
+  ctx.font = 'bold 13px Georgia';
+  for (const [x, y, name] of MAP_LABELS) {
+    if (x > 35 && night < 1) continue;
+    const tx = ox + (x + 0.5) * s, ty = oy + (y + 0.5) * s, tw = ctx.measureText(name).width + 12;
+    ctx.fillStyle = 'rgba(43,34,53,.78)'; rrect(tx - tw / 2, ty - 12, tw, 18, 8); ctx.fill();
+    ctx.fillStyle = '#fff1d0'; ctx.fillText(name, tx, ty + 2);
+  }
+  drawMapMarkers(ox, oy, s, time, true);
+  ctx.font = '12px Georgia'; ctx.textAlign = 'left'; ctx.fillStyle = '#d8c9e6';
+  ctx.fillText("★ next goal   ◆ bell piece   ⊸ key   brown cup = Pip's basket   blue = fish   ! villager with news   stones open the gate of the same colour", ox, oy + h + 20);
+  ctx.textAlign = 'right'; ctx.fillText('M or Tab to close', ox + w, oy + h + 20);
+}
+function drawMinimap(v, time) {
+  syncMapImage();
+  const c = cats[v.cat], s = 7, R = 9, size = R * 2 * s, x0 = v.x + v.w - size - 12, y0 = VIEW_H - size - 12;
+  ctx.save();
+  rrect(x0, y0, size, size, 12); ctx.fillStyle = '#2b2235'; ctx.fill(); ctx.clip();
+  const ox = x0 + size / 2 - (c.px + 0.5) * s, oy = y0 + size / 2 - (c.pz + 0.5) * s;
+  ctx.drawImage(mapCanvas, ox, oy, W * s, H * s);
+  drawMapMarkers(ox, oy, s, time, false);
+  // point toward the goal when it's off the minimap
+  const goal = objective(), gx = ox + (goal.x + 0.5) * s, gy = oy + (goal.y + 0.5) * s, cx = x0 + size / 2, cy = y0 + size / 2;
+  if (Math.abs(gx - cx) > size / 2 - 6 || Math.abs(gy - cy) > size / 2 - 6) {
+    const a = Math.atan2(gy - cy, gx - cx), ex = cx + Math.cos(a) * (size / 2 - 12), ey = cy + Math.sin(a) * (size / 2 - 12);
+    ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.moveTo(ex + Math.cos(a) * 9, ey + Math.sin(a) * 9); ctx.lineTo(ex + Math.cos(a + 2.4) * 7, ey + Math.sin(a + 2.4) * 7); ctx.lineTo(ex + Math.cos(a - 2.4) * 7, ey + Math.sin(a - 2.4) * 7); ctx.fill();
+  }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(255,241,208,.7)'; ctx.lineWidth = 2; rrect(x0, y0, size, size, 12); ctx.stroke();
+  // the next goal, written along the bottom-left of this player's view
+  ctx.font = 'bold 12px Georgia'; ctx.textAlign = 'left';
+  const lines = wrap('★ Next: ' + goal.text, v.w - size - 52).slice(0, 2), ty = VIEW_H - 14 - (lines.length - 1) * 15;
+  const tw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 20;
+  ctx.fillStyle = 'rgba(43,34,53,.82)'; rrect(v.x + 10, ty - 15 - 0, tw, lines.length * 15 + 9, 9); ctx.fill();
+  ctx.fillStyle = '#ffd84a'; lines.forEach((l, i) => ctx.fillText(l, v.x + 20, ty + i * 15));
+}
 function drawPlay(time) {
   if (renderer) { sync3D(time, lastFrameDt); render3D(); }
   else {
@@ -2591,7 +2733,9 @@ function drawPlay(time) {
   }
   const vs = views();
   for (const v of vs) drawViewOverlay(v, time);
+  if (!cine && !dialog && !mapOpen) for (const v of vs) drawMinimap(v, time);
   if (vs.length > 1) { ctx.fillStyle = '#3b2f46'; ctx.fillRect(478, 0, 4, VIEW_H); }
+  if (mapOpen && !cine) drawFullMap(time);
   if (dialog) drawDialog();
   drawToast();
   drawHUD();
