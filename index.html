@@ -430,11 +430,48 @@ function topAt(tx, tz, c) {
   if (BLOCK.has(ch)) return INF;
   return 0;
 }
+// how far a cat's circle at (x, z) sinks into a tile; positive means overlapping
+function depth(x, z, r, tx, tz) {
+  const cx = clamp(x, tx - 0.5, tx + 0.5), cz = clamp(z, tz - 0.5, tz + 0.5);
+  return r - Math.hypot(x - cx, z - cz);
+}
 function hitAt(c, x, z) {
   for (let tz = Math.round(z - c.r); tz <= Math.round(z + c.r); tz++)
-    for (let tx = Math.round(x - c.r); tx <= Math.round(x + c.r); tx++)
-      if (circleHitsTile(x, z, c.r, tx, tz) && topAt(tx, tz, c) > c.h + STEP) return { tx, tz };
+    for (let tx = Math.round(x - c.r); tx <= Math.round(x + c.r); tx++) {
+      if (!circleHitsTile(x, z, c.r, tx, tz) || topAt(tx, tz, c) <= c.h + STEP) continue;
+      // a cat that already overlaps something (after landing next to it, say) may always move away from it
+      if (circleHitsTile(c.px, c.pz, c.r, tx, tz) && depth(x, z, c.r, tx, tz) <= depth(c.px, c.pz, c.r, tx, tz) + 1e-6) continue;
+      return { tx, tz };
+    }
   return null;
+}
+// gently push a cat out of anything it ended up overlapping
+function unstick(c) {
+  for (let tz = Math.round(c.pz - c.r); tz <= Math.round(c.pz + c.r); tz++)
+    for (let tx = Math.round(c.px - c.r); tx <= Math.round(c.px + c.r); tx++) {
+      if (!circleHitsTile(c.px, c.pz, c.r, tx, tz) || topAt(tx, tz, c) <= c.h + STEP) continue;
+      const cx = clamp(c.px, tx - 0.5, tx + 0.5), cz = clamp(c.pz, tz - 0.5, tz + 0.5), d = Math.hypot(c.px - cx, c.pz - cz);
+      if (d < 1e-4) {
+        // centre is inside the tile: step out through the nearest side
+        const sides = [[tx - 0.5 - c.px, 0], [tx + 0.5 - c.px, 0], [0, tz - 0.5 - c.pz], [0, tz + 0.5 - c.pz]];
+        const [sx, sz] = sides.reduce((b, s) => Math.abs(s[0] + s[1]) < Math.abs(b[0] + b[1]) ? s : b);
+        c.px += Math.sign(sx) * Math.min(0.08, Math.abs(sx) + c.r); c.pz += Math.sign(sz) * Math.min(0.08, Math.abs(sz) + c.r);
+        continue;
+      }
+      const push = Math.min(0.08, c.r - d + 0.002);
+      c.px += (c.px - cx) / d * push; c.pz += (c.pz - cz) / d * push;
+    }
+}
+// when a cat clips the corner of an opening, slide it toward the opening's centre line
+function cornerAssist(c, axis, dir, dt) {
+  const along = axis === 'x' ? c.pz : c.px, centre = Math.round(along), off = centre - along;
+  if (Math.abs(off) < 0.01 || Math.abs(off) > 0.45) return false;
+  const ax = axis === 'x' ? Math.round(c.px + dir * (c.r + 0.1)) : centre, az = axis === 'x' ? centre : Math.round(c.pz + dir * (c.r + 0.1));
+  if (topAt(ax, az, c) > c.h + STEP) return false; // a flat wall, not an opening
+  const step = Math.sign(off) * Math.min(Math.abs(off), 2.6 * dt);
+  const nx = axis === 'x' ? c.px : c.px + step, nz = axis === 'x' ? c.pz + step : c.pz;
+  if (hitAt(c, nx, nz)) return false;
+  c.px = nx; c.pz = nz; return true;
 }
 function groundAt(c, x, z) {
   let g = 0;
@@ -494,10 +531,12 @@ function stepCat(c, inp, dt) {
   const wasRiding = c.ride;
   c.vx += (inp.mx * sp - c.vx) * Math.min(1, dt * 12);
   c.vz += (inp.mz * sp - c.vz) * Math.min(1, dt * 12);
-  const nx = c.px + c.vx * dt, hx = hitAt(c, nx, c.pz);
-  if (!hx) c.px = nx; else { onBlock(c, hx, inp, dt); c.vx = 0; }
-  const nz = c.pz + c.vz * dt, hz = hitAt(c, c.px, nz);
-  if (!hz) c.pz = nz; else { onBlock(c, hz, inp, dt); c.vz = 0; }
+  let hx = hitAt(c, c.px + c.vx * dt, c.pz);
+  if (hx && Math.abs(inp.mx) > 0.3 && Math.abs(inp.mz) < 0.5 && cornerAssist(c, 'x', Math.sign(c.vx || inp.mx), dt)) hx = hitAt(c, c.px + c.vx * dt, c.pz);
+  if (!hx) c.px += c.vx * dt; else { onBlock(c, hx, inp, dt); c.vx = 0; }
+  let hz = hitAt(c, c.px, c.pz + c.vz * dt);
+  if (hz && Math.abs(inp.mz) > 0.3 && Math.abs(inp.mx) < 0.5 && cornerAssist(c, 'z', Math.sign(c.vz || inp.mz), dt)) hz = hitAt(c, c.px, c.pz + c.vz * dt);
+  if (!hz) c.pz += c.vz * dt; else { onBlock(c, hz, inp, dt); c.vz = 0; }
   if (!hx && !hz) { c.push = 0; c.blockT = 0; }
   // cats on the same level bump into each other; a cat above lands on the other's back
   const dx = c.px - o.px, dz = c.pz - o.pz, d = Math.hypot(dx, dz), min = c.r + o.r;
@@ -513,6 +552,7 @@ function stepCat(c, inp, dt) {
     if (!c.onGround && c.vh < -3) sfx('land');
     c.h = g; c.vh = 0; c.onGround = true;
   } else if (c.h > g + 0.02) c.onGround = false;
+  unstick(c);
   c.ride = c.onGround && Math.abs(c.h - (o.h + o.back)) < 0.04 && dist2(o.px, o.pz, c.px, c.pz) < (o.r + c.r) * BACK_REACH ? o : null;
   if (c.ride && !wasRiding) { c.stick = 0.25; c.vx = c.vz = 0; }
   c.spd = Math.hypot(c.vx, c.vz);
