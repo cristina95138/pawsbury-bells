@@ -1,0 +1,28 @@
+# Pawsbury Bells
+
+A cozy 3D two-cat co-op adventure that runs in the browser. Moss and Ember team up to find
+the pieces of the village bell, then sneak into the old keep at night to recover a magpie's
+stolen treasures.
+
+## Play
+
+- **One keyboard:** choose 1 on the title screen. Split screen, two players.
+- **Online:** one player chooses 2 and reads out the 4-character code; the other chooses 3 and
+  types it in. The host plays Moss, the friend plays Ember. Online play connects the two
+  browsers directly using [PeerJS](https://peerjs.com/), so a very strict network (some
+  workplaces and schools) may block it.
+
+| | Move | Jump | Interact | Turn camera |
+|---|---|---|---|---|
+| Moss | WASD | Space | F | Q / E |
+| Ember | Arrow keys | Enter | / | , and . |
+
+Online, each player can use either set of keys. R puts crates in the current area back
+where they started.
+
+## Files
+
+- `index.html`: the game (three.js scene, game logic and online play).
+- `vendor/`: bundled copies of three.js r149 and PeerJS 1.5.4, both MIT licensed.
+- `docs/`: the published website, built from `index.html` by `node build-site.js`.
+  Rebuild it after changing the game.
