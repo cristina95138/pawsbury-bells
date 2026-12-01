@@ -196,9 +196,13 @@ const zoneOf = (x, y) => x > 35.5 ? (y < 12.5 ? 6 : 7) : (y < 12.5 ? 0 : 3) + (x
 
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const KEYS = [
-  { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', jump: ['Space'], act: ['KeyF'], camL: 'KeyQ', camR: 'KeyE' },
-  { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', jump: ['Enter', 'NumpadEnter', 'Numpad0'], act: ['Slash', 'ShiftRight', 'Numpad1'], camL: 'Comma', camR: 'Period' },
+  { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', jump: ['Space'], act: ['KeyF'], camL: 'KeyQ', camR: 'KeyE',
+    zoomIn: 'KeyZ', zoomOut: 'KeyX', tiltUp: 'KeyT', tiltDown: 'KeyG' },
+  { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', jump: ['Enter', 'NumpadEnter', 'Numpad0'], act: ['Slash', 'ShiftRight', 'Numpad1'], camL: 'Comma', camR: 'Period',
+    zoomIn: 'BracketLeft', zoomOut: 'BracketRight', tiltUp: 'Semicolon', tiltDown: 'Quote' },
 ];
+// each player's camera: distance from the cat and how steeply it looks down
+const CAM_DIST = [1.4, 3.45, 8], CAM_PITCH = [0.08, 0.39, 1.25];
 const BACK_REACH = 1.0; // how far from a partner's centre a cat can still land on its back, in combined radii
 const G = 12.5, JUMP_V = 3.7, STEP = 0.21, LEDGE_H = 0.9, FENCE_H = 0.45, CRATE_H = 0.84, INF = 99;
 const MOVE_T = 0.17, LEVER_WINDOW = 1.5, WALL_H = 1.4;
@@ -532,6 +536,7 @@ function loadWorld() {
   dialog = null; transition = null; simTime = 0; playT = 0;
   zoneView.forEach(z => { z.z = -1; z.t = 0; });
   camInit[0] = camInit[1] = true; camYaw[0] = camYaw[1] = 0;
+  camDist[0] = camDist[1] = CAM_DIST[1]; camPitch[0] = camPitch[1] = CAM_PITCH[1];
   prevPlate = {}; exitWarned = false;
 }
 
@@ -562,7 +567,7 @@ function saveGame() {
     n: night >= 1 ? 1 : 0, ns: night >= 1 ? +(simTime - nightStart).toFixed(1) : 0,
     c: cats.map(c => [+c.px.toFixed(2), +c.pz.toFixed(2), +c.ang.toFixed(2), c.carry]),
     k: crates.map(k => [k.x, k.y, k.home[0], k.home[1]]),
-    i: items.map(it => [it.x, it.y, it.kind]), yaw: [...camYaw],
+    i: items.map(it => [it.x, it.y, it.kind]), yaw: [...camYaw], cam: [...camPitch, ...camDist],
   };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); savedFlash = 1.6; } catch (e) {}
 }
@@ -589,6 +594,7 @@ function loadSave() {
       if (tileAt(c.x, c.y) === '~') { const [dx, dz] = DOCKS.reduce((b, d) => dist2(d[0], d[1], c.px, c.pz) < dist2(b[0], b[1], c.px, c.pz) ? d : b); placeCat(c, dx, dz); }
     });
     if (Array.isArray(s.yaw)) s.yaw.slice(0, 2).forEach((v, i) => { if (Number.isFinite(v)) camYaw[i] = v; });
+    if (Array.isArray(s.cam)) [0, 1].forEach(i => { if (Number.isFinite(s.cam[i]) && Number.isFinite(s.cam[i + 2])) { camPitch[i] = clamp(s.cam[i], CAM_PITCH[0], CAM_PITCH[2]); camDist[i] = clamp(s.cam[i + 2], CAM_DIST[0], CAM_DIST[2]); } });
     return true;
   } catch (e) { return false; }
 }
@@ -986,7 +992,13 @@ function petals() {
 }
 
 // ---------- input ----------
-const camYaw = [0, 0], camInit = [true, true];
+const camYaw = [0, 0], camInit = [true, true], camDist = [CAM_DIST[1], CAM_DIST[1]], camPitch = [CAM_PITCH[1], CAM_PITCH[1]];
+function adjustCam(i, dYaw, dPitch, zoom) {
+  camYaw[i] += dYaw;
+  camPitch[i] = clamp(camPitch[i] + dPitch, CAM_PITCH[0], CAM_PITCH[2]);
+  camDist[i] = clamp(camDist[i] * zoom, CAM_DIST[0], CAM_DIST[2]);
+}
+function resetCam(i) { camPitch[i] = CAM_PITCH[1]; camDist[i] = CAM_DIST[1]; camYaw[i] = cats[i] ? cats[i].ang + Math.PI : 0; }
 const myCat = () => net ? (net.role === 'host' ? 0 : 1) : null;
 function keySetsFor(p) { return net ? KEYS : [KEYS[p]]; }
 function readMove(p) {
@@ -1080,8 +1092,36 @@ function turnCameras(dt) {
     if (net && p !== myCat()) continue;
     if (keyDown.has(K.camL)) camYaw[view] += 2.2 * dt;
     if (keyDown.has(K.camR)) camYaw[view] -= 2.2 * dt;
+    if (keyDown.has(K.tiltUp)) adjustCam(view, 0, 1.1 * dt, 1);
+    if (keyDown.has(K.tiltDown)) adjustCam(view, 0, -1.1 * dt, 1);
+    if (keyDown.has(K.zoomIn)) adjustCam(view, 0, 0, 1 - 1.4 * dt);
+    if (keyDown.has(K.zoomOut)) adjustCam(view, 0, 0, 1 + 1.4 * dt);
   }
 }
+// mouse: drag inside a player's view to look around, scroll to zoom, double-click to reset
+let camDrag = null;
+function viewAtX(x) { const vs = views(); return (vs.find(v => x >= v.x && x < v.x + v.w) || vs[0]).cat; }
+function canvasXY(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 960, (e.clientY - r.top) / r.height * 672]; }
+cv.addEventListener('pointerdown', e => {
+  const [x, y] = canvasXY(e);
+  if (state !== 'play' || mapOpen || cine || y > VIEW_H) return;
+  camDrag = { id: e.pointerId, cat: viewAtX(x), x: e.clientX, y: e.clientY };
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+});
+cv.addEventListener('pointermove', e => {
+  if (!camDrag || camDrag.id !== e.pointerId) return;
+  const r = cv.getBoundingClientRect(), k = 960 / r.width;
+  adjustCam(camDrag.cat, -(e.clientX - camDrag.x) * k * 0.008, (e.clientY - camDrag.y) * k * 0.005, 1);
+  camDrag.x = e.clientX; camDrag.y = e.clientY;
+});
+const endDrag = e => { if (camDrag && camDrag.id === e.pointerId) camDrag = null; };
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('wheel', e => {
+  if (state !== 'play' || mapOpen) return;
+  e.preventDefault();
+  adjustCam(viewAtX(canvasXY(e)[0]), 0, 0, e.deltaY > 0 ? 1.12 : 1 / 1.12);
+}, { passive: false });
+cv.addEventListener('dblclick', e => { if (state === 'play' && !mapOpen) resetCam(viewAtX(canvasXY(e)[0])); });
 function update(dt) {
   for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 160 * dt; p.life -= dt; }
   particles = particles.filter(p => p.life > 0);
@@ -1753,12 +1793,12 @@ function buildWorld() {
         tg.add(mesh(GEO.cyl, '#8b5a2b', 0.4, 0.45, 0.4, x, 0.225, y));
         for (const by of [0.08, 0.37]) tg.add(mesh(GEO.cyl, '#3d3d44', 0.415, 0.04, 0.415, x, by, y, false));
         tg.add(mesh(GEO.cyl, '#2d5c7a', 0.34, 0.012, 0.34, x, 0.452, y, false));
-        break;
+        addFade(key, tg); break;
       case 'm':
         tg.add(mesh(GEO.box, '#9b6a3f', 1, 0.9, 1, x, 0.45, y));
         for (const bx of [-0.25, 0, 0.25]) tg.add(mesh(GEO.box, '#7d5230', 0.03, 0.88, 0.02, x + bx, 0.45, y + 0.505, false));
         tg.add(mesh(GEO.box, '#6b4a2e', 1.06, 0.07, 1.06, x, 0.9, y));
-        break;
+        addFade(key, tg); break;
       case 'p': {
         tg.add(mesh(GEO.box, '#efe3c8', 1, 1.35, 1, x, 0.675, y));
         for (const bx of [-0.46, 0.46]) tg.add(mesh(GEO.box, '#5a3d27', 0.07, 1.35, 0.04, x + bx, 0.675, y + 0.5, false));
@@ -2220,17 +2260,23 @@ function updateCineCam(time) {
 }
 const TALL = new Set('HRTq');
 function updateCam(i, dt) {
-  const c = cats[i], cam = cams[i], yaw = camYaw[i];
+  const c = cats[i], cam = cams[i], yaw = camYaw[i], pitch = camPitch[i];
   const tx = c.px, ty = c.h + 0.45, tz = c.pz;
-  // pull the camera in rather than letting it sink into a house or tower
-  let D = 3.2;
-  for (let d = 0.6; d <= 3.2; d += 0.15) {
-    if (TALL.has(tileAt(Math.round(tx + Math.sin(yaw) * d), Math.round(tz + Math.cos(yaw) * d)))) { D = Math.max(0.9, d - 0.4); break; }
+  const reach = Math.cos(pitch) * camDist[i], rise = Math.sin(pitch) * camDist[i];
+  // pull the camera in rather than letting it sink into a house or tower (unless it is high above them)
+  let D = reach;
+  for (let d = 0.6; d <= reach; d += 0.15) {
+    const qx = Math.round(tx + Math.sin(yaw) * d), qz = Math.round(tz + Math.cos(yaw) * d);
+    const outside = qx < 0 || qz < 0 || qx >= W || qz >= H;
+    if (outside || (ty + rise < 3.4 && TALL.has(tileAt(qx, qz)))) { D = Math.max(0.8, d - 0.4); break; }
   }
-  const want = new THREE.Vector3(tx + Math.sin(yaw) * D, ty + 1.3, tz + Math.cos(yaw) * D);
+  const h = rise * (D / Math.max(reach, 0.01));
+  const want = new THREE.Vector3(tx + Math.sin(yaw) * D, ty + h, tz + Math.cos(yaw) * D);
   if (camInit[i]) { camPos[i].copy(want); camInit[i] = false; } else camPos[i].lerp(want, Math.min(1, dt * 7));
   cam.position.copy(camPos[i]);
-  cam.lookAt(tx - Math.sin(yaw) * 1.6, ty + 0.2, tz - Math.cos(yaw) * 1.6);
+  // looking low, aim ahead of the cat; looking from above, aim at the cat
+  const ahead = 1.6 * (1 - pitch / CAM_PITCH[2]);
+  cam.lookAt(tx - Math.sin(yaw) * ahead, ty + 0.2, tz - Math.cos(yaw) * ahead);
 }
 
 function sync3D(time, dt) {
@@ -2428,9 +2474,9 @@ function drawHUD() {
     ctx.fillText(`Online · you are ${CAT_COL[me].name} · WASD/arrows · Space/Enter jump · F or / use`, 860, Y + 30);
     ctx.fillStyle = '#cbbfd8'; ctx.fillText('Esc leave', 944, Y + 30);
   } else {
-    ctx.fillStyle = '#a6e3b5'; ctx.fillText('Moss: WASD · Space jump · F use · Q/E camera', 800, Y + 22);
-    ctx.fillStyle = '#ffb59e'; ctx.fillText('Ember: arrows · Enter jump · / use · , . camera', 800, Y + 39);
-    ctx.fillStyle = '#cbbfd8'; ctx.fillText('R crates', 944, Y + 22); ctx.fillText('Esc save & quit', 944, Y + 39);
+    ctx.fillStyle = '#a6e3b5'; ctx.fillText('Moss: WASD · Space jump · F use · Q/E camera', 762, Y + 22);
+    ctx.fillStyle = '#ffb59e'; ctx.fillText('Ember: arrows · Enter jump · / use · , . camera', 762, Y + 39);
+    ctx.fillStyle = '#cbbfd8'; ctx.fillText('R crates · drag/scroll: camera', 944, Y + 22); ctx.fillText('Esc save & quit', 944, Y + 39);
   }
   // map button
   ctx.fillStyle = mapOpen ? '#f2c14e' : 'rgba(242,193,78,.18)'; rrect(MAP_BTN[0], Y + 9, MAP_BTN[1], 30, 10); ctx.fill();
@@ -2814,11 +2860,12 @@ function drawTitle(time) {
     ctx.fillStyle = 'rgba(242,193,78,.95)'; rrect(330, 146, 300, 34, 17); ctx.fill();
     ctx.fillStyle = '#3b2a1c'; ctx.font = 'bold 15px Georgia'; ctx.fillText('Click the game first, then use the keyboard', 480, 168);
   }
-  ctx.fillStyle = 'rgba(43,34,53,.85)'; rrect(90, 576, 780, 88, 16); ctx.fill();
+  ctx.fillStyle = 'rgba(43,34,53,.85)'; rrect(60, 568, 840, 100, 16); ctx.fill();
   ctx.font = '14px Georgia'; ctx.textAlign = 'left';
-  ctx.fillStyle = '#a6e3b5'; ctx.fillText('Moss  ·  WASD move · Space jump · F interact · Q/E turn camera  ·  fits through cat-flaps', 112, 600);
-  ctx.fillStyle = '#ffb59e'; ctx.fillText('Ember  ·  arrows move · Enter jump · / interact · , and . turn camera  ·  pushes crates', 112, 622);
-  ctx.fillStyle = '#e8dcf2'; ctx.fillText("Together  ·  hold stones, jump onto each other's backs, pull each other up, pull levers at once", 112, 644);
+  ctx.fillStyle = '#a6e3b5'; ctx.fillText('Moss  ·  WASD move · Space jump · F interact · camera: Q/E turn, Z/X zoom, T/G tilt  ·  fits through cat-flaps', 82, 590);
+  ctx.fillStyle = '#ffb59e'; ctx.fillText("Ember  ·  arrows move · Enter jump · / interact · camera: , . turn, [ ] zoom, ; ' tilt  ·  pushes crates", 82, 611);
+  ctx.fillStyle = '#e8dcf2'; ctx.fillText("Together  ·  hold stones, jump onto each other's backs, pull each other up, pull levers at once", 82, 632);
+  ctx.fillStyle = '#ffe9b0'; ctx.fillText('Mouse  ·  drag in your half of the screen to look around, scroll to zoom, double-click to reset  ·  M opens the map', 82, 653);
 }
 function drawEnd(time) {
   drawSky('#f6b48a', '#f7e0b0');
