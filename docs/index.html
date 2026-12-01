@@ -317,11 +317,32 @@ async function checkRoomPermission() {
   } catch (e) {}
 }
 function flashTitle(text) { titleMsg = { text, t: 5 }; }
-// the three title-screen choices, from the keyboard or a click
+// title-screen choices, picked by number key or click; a saved game adds Continue
+let confirmNew = 0;
+function menuRows() {
+  const saved = !!readSave();
+  const rows = [];
+  if (saved) rows.push({ label: 'Continue', hint: 'Pick up your saved game on this keyboard', ok: true, act: () => startGame(true) });
+  rows.push({ label: saved ? 'New game' : 'Play on this keyboard', hint: saved ? 'Start over (replaces your saved game)' : 'Split screen: two players share one keyboard', ok: true, act: () => {
+    if (saved && performance.now() - confirmNew > 3000) { confirmNew = performance.now(); flashTitle('Press it again to start over. Your saved game will be replaced.'); return; }
+    clearSave(); startGame(false);
+  } });
+  rows.push({ label: 'Host an online game', hint: saved ? 'Continues your saved game with a friend' : 'Get a code to share with a friend on another computer', ok: onlineState === 'ready', act: () => onlineOnly(() => hostOnline(saved)) });
+  rows.push({ label: "Join a friend's game", hint: "Type the code from your friend's screen", ok: onlineState === 'ready', act: () => onlineOnly(() => { state = 'lobby'; lobby = { mode: 'join', code: '', status: '', t: 0 }; }) });
+  return rows;
+}
+// where the title menu sits: four rows (with Continue) start a little higher than three
+function titleLayout(n) {
+  const top = n > 3 ? 262 : 290, h = n * 44 + 26;
+  return { top, h, rowY: i => top + 32 + i * 44 };
+}
 function menuPick(n) {
   audio();
-  if (n === 1) { startGame(); return; }
-  if (onlineState === 'ready') { if (n === 2) hostOnline(); else { state = 'lobby'; lobby = { mode: 'join', code: '', status: '', t: 0 }; } return; }
+  const row = menuRows()[n - 1];
+  if (row) row.act();
+}
+function onlineOnly(go) {
+  if (onlineState === 'ready') { go(); return; }
   if (onlineState === 'checking') flashTitle('Still connecting to online play. Try again in a moment.');
   else if (onlineState === 'denied') {
     flashTitle('Online play was switched off for this page. Turn it back on in the panel that opens.');
@@ -400,6 +421,7 @@ function toast(m) {
 function showQuest(head, text) {
   if (isHost()) pushEv(['q', head, text]);
   questPop = { head, text, t: 4 }; sfx('quest');
+  setTimeout(saveGame, 0);
 }
 function tileAt(x, y) { return (x < 0 || y < 0 || x >= W || y >= H) ? '#' : grid[y][x]; }
 const SURFACE = { '^': LEDGE_H, n: 0.45, m: 0.9, p: 1.35, q: LOFT_H };
@@ -522,10 +544,72 @@ function loadWorld() {
   prevPlate = {}; exitWarned = false;
 }
 
-function startGame() {
+function startGame(fromSave) {
   audio();
   loadWorld(); state = 'play'; lobby = null; endT = 0;
+  if (fromSave && !loadSave()) toast("Couldn't read the saved game, so this is a fresh start.");
+  else if (fromSave) toast('Welcome back!');
+  saveT = 0;
 }
+
+// ---------- saving ----------
+// Progress is kept in this browser's localStorage. Only the host (or a local game) saves;
+// a friend who joins online gets the host's progress through the normal game sync.
+const SAVE_KEY = 'pawsbury-bells-save-v1';
+let saveT = 0, savedFlash = 0;
+function readSave() {
+  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); return s && s.v === 1 ? s : null; } catch (e) { return null; }
+}
+function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+function saveGame() {
+  if (isGuest() || state !== 'play' || !grid || cine || transition) return;
+  const m = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (grid[y][x] !== MAP[y][x]) m.push([x, y, grid[y][x]]);
+  const s = {
+    v: 1, at: Date.now(), zone: ZONES[zoneOf((cats[0].px + cats[1].px) / 2, (cats[0].pz + cats[1].pz) / 2)].name,
+    m, p: pieces, f: fish, q: quest.basket, tk: [...talked], qs: [...quests], ch: chDone, ld: levers.done ? 1 : 0,
+    n: night >= 1 ? 1 : 0, ns: night >= 1 ? +(simTime - nightStart).toFixed(1) : 0,
+    c: cats.map(c => [+c.px.toFixed(2), +c.pz.toFixed(2), +c.ang.toFixed(2), c.carry]),
+    k: crates.map(k => [k.x, k.y, k.home[0], k.home[1]]),
+    i: items.map(it => [it.x, it.y, it.kind]), yaw: [...camYaw],
+  };
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); savedFlash = 1.6; } catch (e) {}
+}
+function loadSave() {
+  const s = readSave();
+  if (!s) return false;
+  try {
+    const ok = (x, y) => Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < W && y < H;
+    for (const [x, y, ch] of s.m || []) if (ok(x, y) && ({ '~': '_', Y: 'Z', '+': '/', X: ',', G: 'U' })[MAP[y][x]] === ch) grid[y][x] = ch;
+    pieces = clamp(s.p | 0, 0, 3); fish = clamp(s.f | 0, 0, FISH_TOTAL); quest.basket = s.q ? 1 : 0;
+    talked = new Set((s.tk || []).filter(i => NPCS[i])); quests = new Set((s.qs || []).filter(q => typeof q === 'string'));
+    chDone = { race: s.ch && s.ch.race ? 1 : 0, rope: s.ch && s.ch.rope ? 1 : 0, loft: s.ch && s.ch.loft ? 1 : 0 };
+    levers.done = !!s.ld; levers.forEach(l => { l.pull = levers.done ? LEVER_WINDOW : 0; });
+    if (s.n) { night = 1; nightStart = simTime - (+s.ns || 0); }
+    if (Array.isArray(s.k)) crates = s.k.filter(a => ok(a[0], a[1]) && ok(a[2], a[3])).map(([x, y, hx, hy]) => ({ x, y, fx: x, fy: y, t: 1, sink: false, home: [hx, hy] }));
+    if (Array.isArray(s.i)) items = s.i.filter(a => ok(a[0], a[1]) && KINDS.includes(a[2])).map(([x, y, kind]) => ({ x, y, kind }));
+    (s.c || []).slice(0, 2).forEach(([px, pz, ang, carry], i) => {
+      const c = cats[i];
+      if (!Number.isFinite(px) || !Number.isFinite(pz)) return;
+      placeCat(c, clamp(px, 0, W - 1), clamp(pz, 0, H - 1));
+      c.px = clamp(px, 0, W - 1); c.pz = clamp(pz, 0, H - 1); c.ang = +ang || 0;
+      c.carry = CARRY.includes(carry) ? carry : null;
+      // never wake up in the water: go to the nearest dock instead
+      if (tileAt(c.x, c.y) === '~') { const [dx, dz] = DOCKS.reduce((b, d) => dist2(d[0], d[1], c.px, c.pz) < dist2(b[0], b[1], c.px, c.pz) ? d : b); placeCat(c, dx, dz); }
+    });
+    if (Array.isArray(s.yaw)) s.yaw.slice(0, 2).forEach((v, i) => { if (Number.isFinite(v)) camYaw[i] = v; });
+    return true;
+  } catch (e) { return false; }
+}
+function saveSummary() {
+  const s = readSave();
+  if (!s) return null;
+  const mins = Math.round((Date.now() - s.at) / 60000);
+  const when = mins < 1 ? 'just now' : mins < 60 ? `${mins} min ago` : mins < 1440 ? `${Math.round(mins / 60)} h ago` : `${Math.round(mins / 1440)} days ago`;
+  return `Saved: ${s.zone} · ${s.p}/3 bell pieces · ${s.f}/${FISH_TOTAL} fish · ${s.n ? 'night' : 'day'} · ${when}`;
+}
+addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+addEventListener('pagehide', saveGame);
 
 // ---------- movement ----------
 let lastBump = '';
@@ -937,6 +1021,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   audio();
   if (e.code === 'Escape' && (net || state === 'lobby')) { leaveOnline(); return; }
+  if (e.code === 'Escape' && state === 'play') { saveGame(); state = 'title'; dialog = null; return; }
   if (state === 'title') {
     if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Digit1' || e.code === 'Numpad1') menuPick(1);
     else if (e.code === 'Digit2' || e.code === 'Numpad2' || e.key === '2') menuPick(2);
@@ -979,7 +1064,8 @@ cv.addEventListener('pointerdown', e => {
   window.focus();
   const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 960, y = (e.clientY - r.top) / r.height * 672;
   if (state === 'title') {
-    for (let i = 0; i < 3; i++) { const ry = 322 + i * 44; if (x > 262 && x < 700 && y > ry - 24 && y < ry + 20) { menuPick(i + 1); return; } }
+    const n = menuRows().length, lay = titleLayout(n);
+    for (let i = 0; i < n; i++) { const ry = lay.rowY(i); if (x > 262 && x < 700 && y > ry - 24 && y < ry + 20) { menuPick(i + 1); return; } }
   } else if (state === 'lobby' && y > 428 && y < 452 && x > 400 && x < 560) leaveOnline();
   else if (state === 'end' && endT > 2 && !isGuest()) { if (net) startGame(); else state = 'title'; }
 });
@@ -1014,11 +1100,12 @@ function update(dt) {
   if (state !== 'play') return;
   if (transition) {
     transition.t += dt * 1.2;
-    if (transition.t >= 1) { transition = null; state = 'end'; endT = 0; }
+    if (transition.t >= 1) { transition = null; state = 'end'; endT = 0; clearSave(); }
     return;
   }
   simTime += dt;
   zoneTick(dt);
+  if ((saveT += dt) > 4) { saveT = 0; saveGame(); }
   for (const l of levers) l.pull = levers.done ? LEVER_WINDOW : Math.max(0, LEVER_WINDOW - (simTime - l.t));
   if (cine) { cineTick(dt); return; }
   carryRafts();
@@ -1078,10 +1165,10 @@ function newNet(role, code) {
   return { role, code, room: null, partner: null, gone: false, ev: [], evN: 0, lastEv: -1, act: 0, jump: 0, reset: 0,
     lastA: null, lastJ: null, lastR: null, lastSent: '', lastIn: '', lastSnap: null, unsub: null };
 }
-function hostOnline() {
+function hostOnline(cont) {
   let code = '';
   for (let i = 0; i < 4; i++) code += CODE_CH[Math.floor(Math.random() * CODE_CH.length)];
-  net = newNet('host', code);
+  net = newNet('host', code); net.cont = !!cont;
   lobby = { mode: 'host', code, status: 'Opening a room', t: 0 }; state = 'lobby';
   connect(net);
 }
@@ -1105,6 +1192,7 @@ async function connect(n) {
   }
 }
 function leaveOnline() {
+  if (isHost()) saveGame();
   if (net) {
     try { if (net.unsub) net.unsub(); } catch (e) {}
     if (net.room) net.room.leave().catch(() => {});
@@ -1121,7 +1209,7 @@ function onPeersChange(n, peers) {
   if (!p) return;
   if (!n.partner) {
     n.partner = p.peer; n.gone = false;
-    if (n.role === 'host') { startGame(); toast('Your friend joined! You are Moss, they are Ember.'); }
+    if (n.role === 'host') { startGame(n.cont); toast('Your friend joined! You are Moss, they are Ember.'); }
   }
   if (n.role === 'guest' && p.presence.s && p.presence !== n.lastSnap) {
     n.lastSnap = p.presence;
@@ -2348,7 +2436,12 @@ function drawHUD() {
   } else {
     ctx.fillStyle = '#a6e3b5'; ctx.fillText('Moss: WASD · Space jump · F interact · Q/E camera', 640, Y + 22);
     ctx.fillStyle = '#ffb59e'; ctx.fillText('Ember: arrows · Enter jump · / interact · , . camera', 640, Y + 39);
-    ctx.fillStyle = '#cbbfd8'; ctx.fillText('R reset crates', 944, Y + 30);
+    ctx.fillStyle = '#cbbfd8'; ctx.fillText('R reset crates', 944, Y + 22); ctx.fillText('Esc save & quit', 944, Y + 39);
+  }
+  if (savedFlash > 0) {
+    savedFlash -= 1 / 60;
+    ctx.globalAlpha = Math.min(1, savedFlash * 2); ctx.textAlign = 'right'; ctx.font = 'italic 12px Georgia'; ctx.fillStyle = '#c9f2c9';
+    ctx.fillText('Saved', 944, Y - 8); ctx.globalAlpha = 1;
   }
 }
 function drawDialog() {
@@ -2554,15 +2647,12 @@ function drawTitle(time) {
   ctx.fillText('A cozy two-cat co-op adventure', 480, 124);
   drawCat2D(titleCats[0], time, 400, 540, 2.2);
   drawCat2D(titleCats[1], time, 560, 540, 2.2);
-  drawPanel(250, 290, 460, 160);
+  const rows = menuRows(), lay = titleLayout(rows.length), summary = saveSummary();
+  drawPanel(250, lay.top, 460, lay.h);
   const ok = onlineState === 'ready';
-  const opts = [
-    ['1', 'Play on this keyboard', 'Split screen: two players share one keyboard', true],
-    ['2', 'Host an online game', 'Get a code to share with a friend on another computer', ok],
-    ['3', "Join a friend's game", "Type the code from your friend's screen", ok],
-  ];
+  const opts = rows.map((r, i) => [String(i + 1), r.label, i === 0 && summary ? summary.replace('Saved: ', '') : r.hint, r.ok]);
   opts.forEach(([k, label, hint, ok], i) => {
-    const y = 322 + i * 44;
+    const y = lay.rowY(i);
     ctx.globalAlpha = ok ? 1 : 0.4;
     ctx.fillStyle = '#f2c14e'; rrect(272, y - 18, 26, 26, 6); ctx.fill();
     ctx.fillStyle = '#3b2a1c'; ctx.font = 'bold 16px Georgia'; ctx.textAlign = 'center'; ctx.fillText(k, 285, y);
@@ -2576,14 +2666,14 @@ function drawTitle(time) {
     checking: 'Connecting to online play' + '.'.repeat(1 + Math.floor(time * 2) % 3),
     ready: 'Online play is ready. Click an option or press its number.',
     unavailable: "Online play isn't available to you here. Sign in, and ask the owner to invite you via Share.",
-    denied: 'Online play is switched off for this page. Click 2 or 3 to turn it back on.',
+    denied: 'Online play is switched off for this page. Choose Host or Join to turn it back on.',
   }[onlineState];
   ctx.textAlign = 'center'; ctx.font = 'italic 12px Georgia'; ctx.fillStyle = ok ? '#c9f2c9' : '#ffd1dc';
-  ctx.fillText(status, 480, 470);
+  ctx.fillText(status, 480, lay.top + lay.h + 18);
   if (titleMsg && (titleMsg.t -= 1 / 60) > 0) {
-    ctx.font = 'bold 14px Georgia'; const w = ctx.measureText(titleMsg.text).width + 36;
-    ctx.fillStyle = 'rgba(200,66,59,.92)'; rrect(480 - w / 2, 486, w, 32, 14); ctx.fill();
-    ctx.fillStyle = '#fff4dc'; ctx.fillText(titleMsg.text, 480, 507);
+    ctx.font = 'bold 14px Georgia'; const w = ctx.measureText(titleMsg.text).width + 36, y = lay.top + lay.h + 28;
+    ctx.fillStyle = 'rgba(200,66,59,.92)'; rrect(480 - w / 2, y, w, 32, 14); ctx.fill();
+    ctx.fillStyle = '#fff4dc'; ctx.fillText(titleMsg.text, 480, y + 21);
   }
   if (!document.hasFocus()) {
     ctx.fillStyle = 'rgba(242,193,78,.95)'; rrect(330, 146, 300, 34, 17); ctx.fill();
