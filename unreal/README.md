@@ -36,6 +36,26 @@ The title screen offers:
 2. **Host an online game**: you play Sunshine, and your address appears on screen for your friend.
 3. **Join a friend's game**: type the host's address and press Enter. You play Daydream.
 
+## Releasing to itch.io
+
+The game is published at https://cristina95138.itch.io/paws-before-dawn (channel `windows`).
+Players with the itch.io app get each new version automatically. Online, both players need the
+same version, so every release raises `ProjectVersion` in `Config/DefaultGame.ini` (a mismatch
+shows "You and your friend have different versions of the game").
+
+1. Raise `ProjectVersion` (for example 0.2.0 to 0.3.0), and close the Unreal Editor and the game.
+2. Package a standalone copy (about 10 minutes):
+
+       "C:\Program Files\Epic Games\UE_5.8\Engine\Build\BatchFiles\RunUAT.bat" BuildCookRun -project="<repo>\unreal\PawsBeforeDawn\PawsBeforeDawn.uproject" -noP4 -platform=Win64 -clientconfig=Shipping -build -cook -stage -pak -iostore -archive -archivedirectory="<repo>\unreal\PawsBeforeDawn\Saved\Package" -unattended -nodebuginfo
+
+3. Upload it with butler (itch.io's uploader, in `%LOCALAPPDATA%\butler`). Only the changed
+   parts are uploaded:
+
+       butler push "<repo>\unreal\PawsBeforeDawn\Saved\Package\Windows" cristina95138/paws-before-dawn:windows --userversion 0.3.0
+
+The packaged folder holds `.itch.toml`, which tells the itch app to launch `PawsBeforeDawn.exe`.
+A packaged copy keeps its save in `%LOCALAPPDATA%\PawsBeforeDawn\Saved\SaveGames`.
+
 ## Online play
 
 Both computers need Unreal Engine 5.8 and a built copy of this project. On the same home network,
@@ -107,4 +127,5 @@ For checking the game from the command line: `-pbdat=X,Y` starts the cats on a t
 alone, `-pbdpieces=N` starts with N bell pieces, `-pbdnight` starts after the bell has rung, `-pbdcarry=KIND` gives both cats an item, `-pbdlocal` skips the title screen,
 `-pbdscript=0.5:w0;0.6:j0` runs timed actions (walk, stop, jump, use), and `-pbdquit=SEC` logs both
 cats twice a second and quits. To test online play on one PC, start one copy with the map URL
-`/Engine/Maps/Entry?listen?pbdmode=host` and a second with `127.0.0.1`.
+`-pbdhost` and a second with `-pbdjoin=127.0.0.1` (these go through the title menu's own choices;
+`-pbdplay` starts split screen the same way).

@@ -28,7 +28,14 @@ public:
 private:
 	struct FKeySet { FKey Up, Down, Left, Right, TurnL, TurnR; TArray<FKey> Jump, Use; };
 	void MenuInput();
+	// a map URL with options ("/Engine/Maps/Entry?listen?pbdmode=host") or a friend's address
 	void Go(const FString& Url);
+public:
+	// the title menu's choices (also used by the -pbdplay, -pbdhost and -pbdjoin= test switches)
+	void PlayHere(bool bNew);
+	void Host(bool bNew);
+	void Join(const FString& To) { Go(To); }
+private:
 	void ReadKeys(const FKeySet& K, APBDCat* Cat, float Dt);
 	void ReadPad(APBDCat* Cat, float Dt);
 };

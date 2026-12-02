@@ -54,6 +54,22 @@ void APBDGameMode::BeginPlay()
 		TitleCamera = GetWorld()->SpawnActor<ACameraActor>(FVector(1800, 3600, 900), FRotator(-24, -100, 0));
 		for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It) ShowTitleView(It->Get());
 		TestHooks();
+		// -pbdplay, -pbdhost and -pbdjoin=ADDRESS go through the title menu's own choices
+		const TCHAR* Cmd = FCommandLine::Get();
+		FString JoinAt;
+		const bool bPlay = FParse::Param(Cmd, TEXT("pbdplay")), bHost = FParse::Param(Cmd, TEXT("pbdhost")), bJoin = FParse::Value(Cmd, TEXT("pbdjoin="), JoinAt, false);
+		if (bPlay || bHost || bJoin)
+		{
+			FTimerHandle H;
+			GetWorldTimerManager().SetTimer(H, FTimerDelegate::CreateLambda([this, bPlay, bHost, JoinAt]
+			{
+				APBDPlayerController* PC = Cast<APBDPlayerController>(GetWorld()->GetFirstPlayerController());
+				if (!PC) return;
+				if (bPlay) PC->PlayHere(false);
+				else if (bHost) PC->Host(false);
+				else PC->Join(JoinAt);
+			}), 1.f, false);
+		}
 		return;
 	}
 

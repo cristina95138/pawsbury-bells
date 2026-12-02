@@ -16,6 +16,10 @@ void UPBDGameInstance::OnNetworkFailure(UWorld* World, UNetDriver* Driver, ENetw
 	case ENetworkFailure::ConnectionTimeout:
 		Notice = TEXT("Lost the connection to the other computer.");
 		break;
+	case ENetworkFailure::OutdatedClient:
+	case ENetworkFailure::OutdatedServer:
+		Notice = TEXT("You and your friend have different versions of the game. Both of you need the latest one (the itch app updates it).");
+		break;
 	case ENetworkFailure::PendingConnectionFailure:
 		Notice = Error.Contains(TEXT("two cats")) ? TEXT("That game already has two cats playing.")
 			: TEXT("Couldn't join. Check the address, and that your friend is hosting.");

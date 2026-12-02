@@ -2,6 +2,7 @@
 #include "PBDCat.h"
 #include "PBDGameInstance.h"
 #include "PBDGameState.h"
+#include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/CommandLine.h"
 #include "TimerManager.h"
@@ -45,7 +46,24 @@ APBDCat* APBDPlayerController::MyCat() const
 void APBDPlayerController::Go(const FString& Url)
 {
 	if (UPBDGameInstance* GI = GetGameInstance<UPBDGameInstance>()) GI->Notice.Reset();
-	ConsoleCommand(TEXT("open ") + Url);
+	// travel with the engine's own calls (console commands are switched off in shipping builds)
+	FString Map, Options;
+	if (Url.StartsWith(TEXT("/")))
+	{
+		if (!Url.Split(TEXT("?"), &Map, &Options)) Map = Url;
+		UGameplayStatics::OpenLevel(this, FName(*Map), true, Options);
+	}
+	else ClientTravel(Url, TRAVEL_Absolute);
+}
+
+void APBDPlayerController::PlayHere(bool bNew)
+{
+	Go(TitleMap + TEXT("?pbdmode=local") + (bNew ? TEXT("?pbdnew") : TEXT("")));
+}
+
+void APBDPlayerController::Host(bool bNew)
+{
+	Go(TitleMap + TEXT("?listen?pbdmode=host") + (bNew ? TEXT("?pbdnew") : TEXT("")));
 }
 
 void APBDPlayerController::PlayerTick(float Dt)
@@ -99,11 +117,10 @@ void APBDPlayerController::MenuInput()
 		if ((WasInputKeyJustPressed(EKeys::Enter) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom)) && !Address.IsEmpty()) Go(Address);
 		return;
 	}
-	const FString New = NewGamePresses >= 2 ? TEXT("?pbdnew") : TEXT("");
 	if (WasInputKeyJustPressed(EKeys::One) || WasInputKeyJustPressed(EKeys::NumPadOne) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom))
-		Go(TitleMap + TEXT("?pbdmode=local") + New);
+		PlayHere(NewGamePresses >= 2);
 	else if (WasInputKeyJustPressed(EKeys::Two) || WasInputKeyJustPressed(EKeys::NumPadTwo))
-		Go(TitleMap + TEXT("?listen?pbdmode=host") + New);
+		Host(NewGamePresses >= 2);
 	else if (WasInputKeyJustPressed(EKeys::Three) || WasInputKeyJustPressed(EKeys::NumPadThree))
 		bTyping = true;
 	else if (WasInputKeyJustPressed(EKeys::N))
@@ -111,7 +128,7 @@ void APBDPlayerController::MenuInput()
 	else if (WasInputKeyJustPressed(EKeys::Escape))
 	{
 		if (NewGamePresses > 0) NewGamePresses = 0;
-		else ConsoleCommand(TEXT("quit"));
+		else UKismetSystemLibrary::QuitGame(this, this, EQuitPreference::Quit, false);
 	}
 }
 
