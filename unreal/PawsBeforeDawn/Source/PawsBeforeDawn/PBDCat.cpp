@@ -259,6 +259,19 @@ void APBDCat::PressReset()
 	if (APBDGameMode* GM = GetWorld()->GetAuthGameMode<APBDGameMode>()) GM->ResetCrates(this);
 }
 
+void APBDCat::Launch(const FVector& Velocity)
+{
+	// a cat played on another computer moves itself there, so it has to be launched there too,
+	// or its own movement would pull it back to the ground
+	LaunchCharacter(Velocity, false, true);
+	if (HasAuthority() && !IsLocallyControlled() && GetController()) ClientLaunch(Velocity);
+}
+
+void APBDCat::ClientLaunch_Implementation(FVector Velocity)
+{
+	LaunchCharacter(Velocity, false, true);
+}
+
 void APBDCat::ServerSetWheel_Implementation(bool bOn)
 {
 	bOnWheel = bOn;
@@ -301,13 +314,13 @@ FVector APBDCat::SafeSpot() const
 	return FPBDLevel::TileCentre(SafeTile.X, SafeTile.Y, SafeZ + GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2);
 }
 
-bool APBDCat::TryPullUp()
+bool APBDCat::CanPullUp(const APBDCat*& OutUp, const APBDCat*& OutLow, FIntPoint& OutTile) const
 {
 	// the cat on high ground (a ledge, a roof, the mossy rocks) reaches down for its partner
-	if (!Partner) return false;
-	APBDCat* Up = FeetZ() > Partner->FeetZ() + 50 ? this : Partner->FeetZ() > FeetZ() + 50 ? Partner : nullptr;
+	if (!Partner || !Level) return false;
+	const APBDCat* Up = FeetZ() > Partner->FeetZ() + 50 ? this : Partner->FeetZ() > FeetZ() + 50 ? Partner : nullptr;
 	if (!Up) return false;
-	APBDCat* Low = Up == this ? Partner : this;
+	const APBDCat* Low = Up == this ? Partner : this;
 	if (!Up->GetCharacterMovement()->IsMovingOnGround() || Up->OnPartnersBack() || !Low->GetCharacterMovement()->IsMovingOnGround()) return false;
 	if (FVector::Dist2D(Up->GetActorLocation(), Low->GetActorLocation()) > 180) return false;
 	const FIntPoint From = Low->Tile();
@@ -321,6 +334,20 @@ bool APBDCat::TryPullUp()
 		if (Dist < BestD) { BestD = Dist; Best = T; }
 	}
 	if (Best.X < 0) return false;
+	OutUp = Up;
+	OutLow = Low;
+	OutTile = Best;
+	return true;
+}
+
+bool APBDCat::TryPullUp()
+{
+	const APBDCat* CUp = nullptr;
+	const APBDCat* CLow = nullptr;
+	FIntPoint Best;
+	if (!CanPullUp(CUp, CLow, Best)) return false;
+	APBDCat* Up = const_cast<APBDCat*>(CUp);
+	APBDCat* Low = const_cast<APBDCat*>(CLow);
 	Low->PlaceOn(Best, Up->FeetZ());
 	if (APBDGameState* GS = GetWorld()->GetGameState<APBDGameState>())
 	{

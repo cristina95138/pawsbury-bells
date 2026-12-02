@@ -107,7 +107,7 @@ void APBDGameMode::OnCatLanded(APBDCat* C, float FallSpeed)
 		S->SeesawKickAt[Index] = S->GetServerWorldTimeSeconds();
 		if (Other->Tile() == Far && Other->GetCharacterMovement()->IsMovingOnGround() && Other->FeetZ() < 30)
 		{
-			Other->LaunchCharacter(FVector(0, 0, L.LaunchV * PBD_TILE), false, true);
+			Other->Launch(FVector(0, 0, L.LaunchV * PBD_TILE));
 			S->Burst(FPBDLevel::TileCentre(Far.X, Far.Y, 30), FLinearColor(1.f, 0.95f, 0.82f), 10);
 			if (!ToldLaunch.Contains(Other->Id))
 			{

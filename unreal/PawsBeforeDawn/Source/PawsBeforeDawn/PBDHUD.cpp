@@ -309,6 +309,20 @@ void APBDHUD::DrawHUD()
 			if (P.Z > 0) Txt(TEXT("v"), P.X, P.Y - 20 * S, 26 * S, Gold, true, EAlign::Centre);
 		}
 	}
+	// when a pull-up would work, say so (on both cats' screens)
+	{
+		const APBDCat* Up = nullptr;
+		const APBDCat* Low = nullptr;
+		FIntPoint Onto;
+		if (!bTalking && Cat->CanPullUp(Up, Low, Onto))
+		{
+			const FString Key = GS->Mode == EPBDMode::Online ? TEXT("F") : Cat->Id == 0 ? TEXT("F") : TEXT("/");
+			const FString Msg = Cat == Up ? FString::Printf(TEXT("%s   pull %s up"), *Key, *Low->CatName()) : FString::Printf(TEXT("%s   get pulled up by %s"), *Key, *Up->CatName());
+			const float PW = Measure(Msg, 16 * S, true).X + 44 * S, PY = H * 0.66f;
+			Card(W / 2 - PW / 2, PY, PW, 40 * S, 0.8f);
+			Txt(Msg, W / 2, PY + 9 * S, 16 * S, Gold, true, EAlign::Centre);
+		}
+	}
 	if (bTalking) DrawDialog(GS);
 	else
 	{

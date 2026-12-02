@@ -33,6 +33,8 @@ public:
 	void PressReset();
 	// mouse look: turn, tilt and zoom the camera
 	void Look(float DYaw, float DPitch, float DZoom);
+	// launch the cat into the air (a seesaw): on the host, and on the computer of whoever plays it
+	void Launch(const FVector& Velocity);
 
 	// 0 = Sunshine, 1 = Daydream; set by the host and sent to the other computer, which builds the cat from it
 	UPROPERTY(Replicated) int32 Id = 0;
@@ -56,6 +58,8 @@ public:
 	void PlaceOn(const FIntPoint& T, float SurfaceZ);
 	// the cat on high ground reaches down and pulls its partner up; false if it can't
 	bool TryPullUp();
+	// whether a pull-up would work right now: who is on top, who would be lifted, and onto which tile
+	bool CanPullUp(const APBDCat*& OutUp, const APBDCat*& OutLow, FIntPoint& OutTile) const;
 
 private:
 	void BuildModel();
@@ -68,6 +72,7 @@ private:
 	UFUNCTION(Server, Reliable) void ServerUse();
 	UFUNCTION(Server, Reliable) void ServerReset();
 	UFUNCTION(Server, Reliable) void ServerSetWheel(bool bOn);
+	UFUNCTION(Client, Reliable) void ClientLaunch(FVector Velocity);
 	double WheelSeenAt = -10;
 	bool bSetUp = false;
 
