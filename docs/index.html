@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
-<meta name="description" content="A cozy 3D two-cat co-op adventure. Play on one keyboard or online with a friend.">
+<meta name="description" content="Paws Before Dawn: a cozy 3D two-cat co-op adventure. Play on one keyboard or online with a friend.">
 </head>
 <body>
 <meta charset="utf-8">
-<title>Pawsbury Bells</title>
+<title>Paws Before Dawn</title>
 <style>
   :root{color-scheme:dark}
   html,body{margin:0;height:100%;background:#2b2235;color:#fff1d0;overflow:hidden;font-family:Georgia,'Palatino Linotype',serif}
@@ -26,13 +26,13 @@
 <script>
 'use strict';
 // ---------------------------------------------------------------------------
-// Pawsbury Bells: a cozy two-cat co-op adventure through one connected village.
-// Moss (small: fits through cat-flaps)  Ember (strong: pushes crates)
+// Paws Before Dawn: a cozy two-cat co-op adventure through one connected village.
+// Sunshine (small: fits through cat-flaps)  Daydream (strong: pushes crates)
 // Free movement with jumping, split-screen cameras at cat height.
 // Co-op: hold pressure stones, climb onto each other's backs, pull each other
 // up ledges, pull two levers at the same moment. One keyboard or online.
 // ---------------------------------------------------------------------------
-const W = 52, H = 48, HUD = 48, VIEW_H = 624;
+const W = 76, H = 48, HUD = 48, VIEW_H = 624;
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const stage = document.getElementById('stage');
 let renderer = null, RW = 960, RH = 624;
@@ -47,7 +47,7 @@ addEventListener('resize', fit);
 // Legend:
 // #  castle wall   R tower wall   H house   T tree   S market stall   L lamp post
 // W  well          F fence (cats can walk along the top)   . grass   , cobbles
-// *  flowers       ~ brook        o cat-flap (Moss only)   ^ stone ledge (needs teamwork)
+// *  flowers       ~ brook        o cat-flap (Sunshine only)   ^ stone ledge (needs teamwork)
 // a/b/c pressure stones, A/B/C their gates      y lever, Y portcullis (both levers at once)
 // +  locked tower door (needs the key)          > bell dais
 // n  rain barrel   m woodshed   p cottage rooftop (race course)   P maypole
@@ -56,55 +56,57 @@ addEventListener('resize', fit);
 // G  the magpie's giant golden padlock (needs both giant keys turned together)
 // V  south gate (opens in chapter 3)   d timer stone, D its hedge gate   s seesaw   i mossy rocks
 // M  windmill   l windmill gallery   w treadwheel   K hilltop beacon
+// O  clocktower door (opens in chapter 4)   E clock wall   J wall gear   x pit of gears
+// e  drawbridge (down while a gear treadle u turns)   h hour crank   r minute crank   f brass clutch stone
 const MAP = [
-  '####################################################',
-  '#T,,,,,,,,,,#,,,,,,,,,,L#,,,,,,,,,,#,,Q,,Q,,Q,,Q,,Q#',
-  '#,,,,,,,,,,,#,SS,,SS,,,,#,,,,^^^^^,#,,,,,,,,,,,,,,,#',
-  '#,,RRRRRR,L,#q,,,,,,,,y,#,L,,^^^^^,#,,,,,,,,,,,,,,,#',
-  '#,,R,,,,R,,,#qk,j,,,,,,,#,,,,^^^^^,#,g,n,,,,,gg,,,,#',
-  '#,,R,>>,,,,,#,,,,,,,,,,,#,,,,^^^^^,#,g,,,,,,,,,,n,g#',
-  '#,,R,>>,,,,,+,,,,,W,,,,,Y,,,,,,,,,,Xg,,,,,,,,,,,,,g#',
-  '#,,R,,,,R,,,#,,,,,,,,,,,#,,,,,,,,,,#g,,,gg,,,,,,,gg#',
-  '#,,RRRRRR,,,#,,,,,,,,,,,#,,,,,,,,,,#,,,,,,n,,,,,,,,#',
-  '#,,,,,,,,,L,#,,,,,,,,,y,#,L,,,FFF,,#,n,,,,,,,,,,,,,#',
-  '#,,,,,,,,,,,#,,,,,,,SS,,#,,,,,,,,,T#,,,,,,,,,gg,,,,#',
-  '#TT,,,,,,,,,#L,,,,,,,,,,#,,,,,,,,T,#,,gg,,n,,,,,,,,#',
-  '#,,,,,,,,,,T#,,,,,,,,,,,#,,,,,,,,,,#L,,,,,,,,,,,,,L#',
-  'THTHTHTHTHTH#HH,,HHHHHHH###########RRRRRRRRR,,RRRRRR',
-  'THHH....HHH.HT.,,.#*....#T*.*.~.*.TT~~~~,,,,,,,,,~~R',
-  'HHHH........H.*,,.#.....#.....~....T~~~~~~~~~~~~~~~R',
-  'T...........H..,,.#.....o.....~....H~~~~~~~~~~~~~~~R',
-  'T.*...W.P*..H..,a.A.....#.....~....T~~~~~~~~~~~~~~~R',
-  'H...........H..,,.#....*#.....~....T~~,,,,,,,,,,,,~R',
-  'T..L......L.H..,,.#.....#.b...~...*H~~,,,,,,,,,,,,~R',
-  'T..,,,,,,,,,,,,,,,#.....#.....~....T~~~~~~~~~~~~~~~R',
-  'H..,,,,,,,,,,,,,,,#.....#.....~....T~~~~~~~~~~~~~~~R',
-  'T...........H.....#.....B.....~..*.H~~~~~~~~~~~~~~~R',
-  'T...........H.....C.c...#.....~...*T~~~,,,,,,,,,,,,R',
-  'HFFFF...p.p*H.....#.....#.....~....TRRRRRRRRRGRRRRRR',
-  'T....*nmp.p.H*...L#...*.#.....~....HRRRR,,,,,,,,,,RR',
-  'TT.....*..T.H.....#.*..T#*....~T...TRRRR,,,,,,,,,,RR',
-  'THTTTHVTTHTTTHTTTHTTTHTTTHTTTHTTTHTRRRRRRRRRRRRRRRRR',
-  'TTT....................TTT...TTTTTTTTTTTTTTTTTTTTTTT',
-  'T..............T.........TTT.......................T',
-  'T..d............T.....T..T.......K.*....MMMM.....T.T',
-  'T.T...............T......T.....*........MMMM......TT',
-  'T........................T..T...........MMMM.......T',
-  'TT......................TT..............MMMM.......T',
-  'TTTTTTTTTTTTDTTTTTTTTTTTTT....*.........llll.......T',
-  'T........................T..........,,,,..s........T',
-  'T.T...T.........T....d...TT.........,,,,,,s,,,,....T',
-  'T..T......*......T......TT.T......w...,,,,,,,,,w...T',
-  'T.................*......T............,,,,,,,,,....T',
-  'T......*.......TTTTTTTTTTT.........................T',
-  'TT.............TTTTTTTTTTT..................*......T',
-  'T.T.........ssiiiiiiiiiiiiiii.................*..T.T',
-  'T.............iiiiiiiiiiiiiii.....................TT',
-  'T...*.........TTTTTTTTTTTT............*............T',
-  'T.......*.....TTTTTTTTTTTT......*...T..............T',
-  'T..........*..TTTTTTTTTTTT...................T.....T',
-  'TT...T...T....TTTTTTTTTTTTT...T...................TT',
-  'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+  '####################################################TTTTTTTTTTTTTTTTTTTTTTTT',
+  '#T,,,,,,,,,,#,,,,,,,,,,L#,,,,,,,,,,#,,Q,,Q,,Q,,Q,,Q#TTTTTTTTTTTTTTTTTTTTTTTT',
+  '#,,,,,,,,,,,#,SS,,SS,,,,#,,,,^^^^^,#,,,,,,,,,,,,,,,#TTTTTTTTTTTTTTTTTTTTTTTT',
+  '#,,RRRRRR,L,#q,,,,,,,,y,#,L,,^^^^^,#,,,,,,,,,,,,,,,#TTTTTTTTTTTTTTTTTTTTTTTT',
+  '#,,R,,,,R,,,#qk,j,,,,,,,#,,,,^^^^^,#,g,n,,,,,gg,,,,#TTTTTTTTTTTTTTTTTTTTTTTT',
+  '#,,R,>>,,,,,#,,,,,,,,,,,#,,,,^^^^^,#,g,,,,,,,,,,n,g#TTTTTTTTTTTTTTTTTTTTTTTT',
+  '#,,R,>>,,,,,+,,,,,W,,,,,Y,,,,,,,,,,Xg,,,,,,,,,,,,,g#TTTTTTTTTTTTTTTTTTTTTTTT',
+  '#,,R,,,,R,,,#,,,,,,,,,,,#,,,,,,,,,,#g,,,gg,,,,,,,gg#TTTTTTTTTTTTTTTTTTTTTTTT',
+  '#,,RRRRRR,,,#,,,,,,,,,,,#,,,,,,,,,,#,,,,,,n,,,,,,,,#TTTTTTTTTTTTTTTTTTTTTTTT',
+  '#,,,,,,,,,L,#,,,,,,,,,y,#,L,,,FFF,,#,n,,,,,,,,,,,,,#TTTTTTTTTTTTTTTTTTTTTTTT',
+  '#,,,,,,,,,,,#,,,,,,,SS,,#,,,,,,,,,T#,,,,,,,,,gg,,,,#TTTTTTTTTTTTTTTTTTTTTTTT',
+  '#TT,,,,,,,,,#L,,,,,,,,,,#,,,,,,,,T,#,,gg,,n,,,,,,,,#TTTTTTTTTTTTTTTTTTTTTTTT',
+  '#,,,,,,,,,,T#,,,,,,,,,,,#,,,,,,,,,,#L,,,,,,,,,,,,,L#TTTTTTTTTTTTTTTTTTTTTTTT',
+  'THTHTHTHTHTH#HH,,HHHHHHH###########RRRRRRRRR,,RRRRRRTTTTTTTTTTTTTTTTTTTTTTTT',
+  'THHH....HHH.HT.,,.#*....#T*.*.~.*.TT~~~~,,,,,,,,,~~RTTTTTTTTTTTTTTTTTTTTTTTT',
+  'HHHH........H.*,,.#.....#.....~....T~~~~~~~~~~~~~~~RTTTTTTTTTTTTTTTTTTTTTTTT',
+  'T...........H..,,.#.....o.....~....H~~~~~~~~~~~~~~~RTTTTTTTTTTTTTTTTTTTTTTTT',
+  'T.*...W.P*..H..,a.A.....#.....~....T~~~~~~~~~~~~~~~RTTTTTTTTTTTTTTTTTTTTTTTT',
+  'H...........H..,,.#....*#.....~....T~~,,,,,,,,,,,,~RTTTTTTTTTTTTTTTTTTTTTTTT',
+  'T..L......L.H..,,.#.....#.b...~...*H~~,,,,,,,,,,,,~RTTTTTTTTTTTTTTTTTTTTTTTT',
+  'T..,,,,,,,,,,,,,,,#.....#.....~....T~~~~~~~~~~~~~~~RTTTTTTTTTTTTTTTTTTTTTTTT',
+  'H..,,,,,,,,,,,,,,,#.....#.....~....T~~~~~~~~~~~~~~~RTTTTTTTTTTTTTTTTTTTTTTTT',
+  'T...........H.....#.....B.....~..*.H~~~~~~~~~~~~~~~RTTTTTTTTTTTTTTTTTTTTTTTT',
+  'T...........H.....C.c...#.....~...*T~~~,,,,,,,,,,,,RTTTTTTTTTTTTTTTTTTTTTTTT',
+  'HFFFF...p.p*H.....#.....#.....~....TRRRRRRRRRGRRRRRRTTTTTTTTTTTTTTTTTTTTTTTT',
+  'T....*nmp.p.H*...L#...*.#.....~....HRRRR,,,,,,,,,,RRTTTTTTTTTTTTTTTTTTTTTTTT',
+  'TT.....*..T.H.....#.*..T#*....~T...TRRRR,,,,,,,,,,RRTTTTTTTTTTTTTTTTTTTTTTTT',
+  'THTTTHVTTHTTTHTTTHTTTHTTTHTTTHTTTHTRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR',
+  'TTT....................TTT...TTTTTTTTTTTTTTTTTTTTTTTREEEEEEEEEEEEEEEEEEEEEER',
+  'T..............T.........TTT.......................TRJ,,,,,,,,,,,,,,,,,,,,JR',
+  'T..d............T.....T..T.......K.*....MMMM.....T.TR,,hf,,,,,,,,,,,,,,fr,,R',
+  'T.T...............T......T.....*........MMMM......TTR,,,,,,,,,,,,,,,,,,,,,,R',
+  'T........................T..T...........MMMM.......TRJ,,,,,,,,,,,,,,,,,,,,JR',
+  'TT......................TT..............MMMM.......TRxxxxxxxxxxxxxxxxxxxxxxR',
+  'TTTTTTTTTTTTDTTTTTTTTTTTTT....*.........llll.......TRxxxxxxxxxxxxxxxxxxxxxxR',
+  'T........................T..........,,,,..s........TRxxxxxxxxxxxxxxxxxxxxxxR',
+  'T.T...T.........T....d...TT.........,,,,,,s,,,,....TRxxxxxxxxxxxxxxxxxxxxxxR',
+  'T..T......*......T......TT.T......w...,,,,,,,,,w...TR,,,,,,u,,,,,,,,,,,,,,,R',
+  'T.................*......T............,,,,,,,,,....TRxxxxxxxxxxexxxxxxxxxxxR',
+  'T......*.......TTTTTTTTTTT.........................TRxxxxxxxxxxexxxxxxxxxxxR',
+  'TT.............TTTTTTTTTTT..................*......TRJ,,,,,,,,,,,,,,,,,,,,JR',
+  'T.T.........ssiiiiiiiiiiiiiii.................*..T.TR,,,,,u,,,,,,,,,,,,,,,,R',
+  'T.............iiiiiiiiiiiiiii.....................TTR,,,,,,,,,,,,,,,,,,,,,,R',
+  'T...*.........TTTTTTTTTTTT............*............O,,,,,,,,,,,,,,,,,,,,,,,R',
+  'T.......*.....TTTTTTTTTTTT......*...T..............TR,,,,,,,,,,,,,,,,,,,,,,R',
+  'T..........*..TTTTTTTTTTTT...................T.....TR,,,,,,,,,,,,,,,,,,,,,,R',
+  'TT...T...T....TTTTTTTTTTTTT...T...................TTRJ,,,,,,,,,,,,,,,,,,,,JR',
+  'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTRRRRRRRRRRRRRRRRRRRRRRRR',
 ];
 const SPAWNS = [[4, 22], [6, 22]];
 const CRATES = [[21, 20], [27, 21], [28, 24]];
@@ -115,9 +117,11 @@ const ITEMS = [
   [20, 1, 'fish'], [33, 5, 'fish'], [26, 11, 'fish'], [2, 10, 'fish'], [13, 3, 'fish'],
   [50, 3, 'gkey'], [38, 18, 'gkey'],
   [20, 30, 'fish'], [5, 44, 'fish'], [49, 44, 'fish'], [30, 30, 'fish'],
+  [73, 31, 'fish'], [70, 45, 'fish'],
 ];
 // night chapter: rafts shuttling over the flooded cellar, and the night watch's patrol routes
-const RAFTS = [{ x: 44, z0: 15, z1: 17 }, { x: 46, z0: 20, z1: 22 }];
+// the last two are brass platforms swinging over the clocktower's pit of gears
+const RAFTS = [{ x: 44, z0: 15, z1: 17 }, { x: 46, z0: 20, z1: 22 }, { x: 60, z0: 36, z1: 33 }, { x: 67, z0: 33, z1: 36 }];
 const RAFT_H = 0.12, RAFT_SPEED = 1.1, RAFT_PAUSE = 1.6;
 const GUARDS = [
   { path: [[38, 2], [49, 2], [49, 9], [38, 9]], speed: 1.25 },
@@ -128,8 +132,13 @@ const VIEW_LEN = 3.3, VIEW_ANG = 0.62;
 // chapter 3: the Moonlight Festival
 const SOUTH_GATE = [6, 27], BEACON = [33, 30], LANTERN_SPOT = [41, 34];
 const TIMER = 2.4, LAUNCH_V = 7.6, MILL_TIME = 6;
+// chapter 4: the Clocktower
+const TOWER_DOOR = [51, 43], PIT_H = -10, BRIDGE_RISE = 1.0, BRIDGE_FALL = 1.6;
+const HOUR_CRANK = [55, 30], MIN_CRANK = [72, 30], HOUR_CLUTCH = [71, 30], MIN_CLUTCH = [56, 30];
+const CLOCK_START = [0, 3], CLOCK_GOAL = [6, 0]; // steps of 30 degrees: hour hand at 12 and minute hand at 3; goal six o'clock
+const CLOCK_SAFE = [[63, 42], [63, 37], [63, 31]]; // where a cat lands after falling into the gears
 const KEEP_GATE = [35, 6], CELLAR_SPAWN = [[44, 14], [45, 14]], KEEP_SPAWN = [[36, 6], [36, 7]];
-const FISH_TOTAL = 17; // fourteen treats to find, plus Mother Pip's pie and two challenge prizes
+const FISH_TOTAL = 19; // sixteen treats to find, plus Mother Pip's pie and two challenge prizes
 // rooftop race: rings to touch in order, and where each cat lines up
 const RACE_RINGS = [[3, 24], [6, 25], [7, 25], [8, 24], [10, 24], [9, 22]];
 const RACE_START = [[2, 23], [3, 22]];
@@ -142,7 +151,7 @@ const NPCS = [
   { name: 'Barley the Sheepdog', kind: 'dog', x: 7, y: 18, quest: 'Find the three bell pieces', talk: [
     { when: s => s.pieces === 3, lines: ['All three pieces! Off to the bell tower. It is past the market, through the tower door.'] },
     { when: ALWAYS, lines: [
-      'Moss! Ember! Thank goodness you two are awake.',
+      'Sunshine! Daydream! Thank goodness you two are awake.',
       'Last night a magpie stole the clapper from the bell of Pawsbury and broke it into three shiny pieces.',
       "One landed on the Village Green, one in Tansy's garden, and one up in the castle courtyard.",
       'Bring all three to the bell tower so we can ring it again. Off you go, and stick together!',
@@ -174,8 +183,8 @@ const NPCS = [
   ] },
   { name: 'Tansy the Gardener', kind: 'rabbit', x: 27, y: 15, talk: [
     { when: ALWAYS, lines: [
-      'Oh, hello! Did you come through the cat-flap? Moss is just the right size for it.',
-      'Ember, my old crates are far too heavy for little Moss, but you can shove them about.',
+      'Oh, hello! Did you come through the cat-flap? Sunshine is just the right size for it.',
+      'Daydream, my old crates are far too heavy for little Sunshine, but you can shove them about.',
       'Push a crate into the brook and it makes a lovely bridge. I saw something shiny glinting on the far bank.',
       "Mother Pip's egg basket blew over there too. And if a crate gets stuck in a corner, press R.",
     ] },
@@ -218,6 +227,15 @@ const NPCS = [
       'Jump to hop off a wheel. When the sails turn, the lantern swings out onto the gallery up top.',
     ] },
   ] },
+  { name: 'Tock the Tortoise', kind: 'tortoise', x: 56, y: 44, quest: 'Restart the clock', talk: [
+    { when: ALWAYS, lines: [
+      'Tick... tock... oh, visitors! The great clock struck thirteen and stopped dead. Until it runs again, morning will never come.',
+      'Run on the gear treadle and the drawbridge lowers over the chasm. Stop running and up it goes, so one of you runs while the other crosses.',
+      'Past that, brass platforms swing over the gears. Step on, ride, step off. And mind your paws!',
+      "Up top are two cranks for the clock's hands. Each crank only grips while someone stands on the brass clutch stone by the OTHER crank.",
+      'Set it to six o clock: the short hour hand on 6 and the long minute hand straight up on 12. Then the sun can rise!',
+    ] },
+  ] },
   { name: 'Brother Thistle', kind: 'owl', x: 13, y: 8, quest: 'Open the bell tower door', talk: [
     { when: s => s.night, lines: [
       'Hoo! Did you see the magic when the bell rang? And did you see that magpie fly off toward the old keep?',
@@ -250,8 +268,9 @@ const ZONES = [
   { name: 'The Flooded Cellar', sub: 'Ride the rafts across' },
   { name: 'The Whispering Wood', sub: 'Hold the stone, dash through, bounce up' },
   { name: 'Windmill Hill', sub: 'Run the wheels together' },
+  { name: 'The Clocktower', sub: 'Gears, pits and perfect timing' },
 ];
-const zoneOf = (x, y) => y > 27.5 ? (x < 25 ? 8 : 9) : x > 35.5 ? (y < 12.5 ? 6 : 7) : (y < 12.5 ? 0 : 3) + (x < 11.5 ? 0 : x < 23.5 ? 1 : 2);
+const zoneOf = (x, y) => x > 51.5 && y > 27.5 ? 10 : y > 27.5 ? (x < 25 ? 8 : 9) : x > 35.5 ? (y < 12.5 ? 6 : 7) : (y < 12.5 ? 0 : 3) + (x < 11.5 ? 0 : x < 23.5 ? 1 : 2);
 
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const KEYS = [
@@ -266,8 +285,8 @@ const BACK_REACH = 1.0; // how far from a partner's centre a cat can still land 
 const G = 12.5, JUMP_V = 3.7, STEP = 0.21, LEDGE_H = 0.9, FENCE_H = 0.45, CRATE_H = 0.84, INF = 99;
 const MOVE_T = 0.17, LEVER_WINDOW = 1.5, WALL_H = 1.4;
 const CAT_COL = [
-  { name: 'Moss', body: '#9a9ca6', dark: '#5f616b', light: '#e4e5ea', scarf: '#4f9d69' },
-  { name: 'Ember', body: '#45464d', dark: '#3d3e44', light: '#53545b', scarf: '#c8423b' },
+  { name: 'Sunshine', body: '#9a9ca6', dark: '#5f616b', light: '#e4e5ea', scarf: '#4f9d69' },
+  { name: 'Daydream', body: '#45464d', dark: '#3d3e44', light: '#53545b', scarf: '#c8423b' },
 ];
 const PLATE_COL = { a: '#f2c14e', b: '#5fc6c9', c: '#e98bb5', d: '#b49bf0' };
 const CARRY = [null, 'key', 'basket', 'gkey', 'lantern'];
@@ -283,6 +302,8 @@ let hoist = { h: 0, v: 0, spin: 0 }, race = null, rope = null, chDone = { race: 
 let night = 0, nightStart = -1, cine = null, lockT = [-99, -99], caughtT = 0, raftLast = null;
 // chapter 3: started, hedge-gate timer, windmill progress, and the festival finale
 let ch3 = 0, timerT = 0, millP = 0, millDone = 0, festival = null, seesawKick = [];
+// chapter 4: started, festival finished, drawbridge (0 up to 1 down), clock hands in 30-degree steps, and dawn
+let ch4 = 0, festDone = 0, bridgeExt = 0, clockH = CLOCK_START[0], clockM = CLOCK_START[1], dawn = null;
 let prevPlate = {}, endT = 0, simTime = 0, playT = 0;
 const zoneView = [{ z: -1, t: 0 }, { z: -1, t: 0 }];
 const keyDown = new Set();
@@ -482,12 +503,12 @@ function showQuest(head, text) {
   setTimeout(saveGame, 0);
 }
 function tileAt(x, y) { return (x < 0 || y < 0 || x >= W || y >= H) ? '#' : grid[y][x]; }
-const SURFACE = { '^': LEDGE_H, n: 0.45, m: 0.9, p: 1.35, q: LOFT_H, i: 1.8, l: 1.8, s: 0.12, w: 0.1 };
+const SURFACE = { '^': LEDGE_H, n: 0.45, m: 0.9, p: 1.35, q: LOFT_H, i: 1.8, l: 1.8, s: 0.12, w: 0.1, u: 0.1 };
 const tileH = (x, y) => { const ch = tileAt(x, y); return ch === 'k' ? hoist.h : SURFACE[ch] || 0; };
 const isGate = ch => ch >= 'A' && ch <= 'D';
 const isPlate = ch => ch >= 'a' && ch <= 'd';
-const BLOCK = new Set('#RHTSLWF~+YyjPXQGVMK');
-const SNAG = new Set('#RHTSLWPmpqjy+YXQGVMKil');
+const BLOCK = new Set('#RHTSLWF~+YyjPXQGVMKOEJhr');
+const SNAG = new Set('#RHTSLWPmpqjy+YXQGVMKilOEJhr');
 const SIGHT_BLOCK = new Set('#RHTSLWXQGn');
 const dist2 = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 function circleHitsTile(x, z, r, tx, tz) {
@@ -511,6 +532,8 @@ function topAt(tx, tz, c) {
   if (crateAt(tx, tz)) return CRATE_H;
   if (ch === 'F') return FENCE_H;
   if (ch === '~' && raftOver(tx, tz)) return RAFT_H;
+  if (ch === 'x') return raftOver(tx, tz) ? RAFT_H : PIT_H;
+  if (ch === 'e') return bridgeExt > 0.85 ? 0 : PIT_H;
   if (SURFACE[ch]) return SURFACE[ch];
   if (ch === 'k') return hoist.h;
   if (ch === '>') return 0.16;
@@ -563,7 +586,7 @@ function cornerAssist(c, axis, dir, dt) {
   c.px = nx; c.pz = nz; return true;
 }
 function groundAt(c, x, z) {
-  let g = 0;
+  let g = PIT_H; // nothing underfoot at all means a fall into the clocktower's gears
   const rr = c.r * 0.55;
   for (let tz = Math.round(z - rr); tz <= Math.round(z + rr); tz++)
     for (let tx = Math.round(x - rr); tx <= Math.round(x + rr); tx++) {
@@ -597,6 +620,7 @@ function loadWorld() {
   hoist = { h: 0, v: 0, spin: 0 }; race = null; rope = null; chDone = { race: 0, rope: 0, loft: 0 };
   night = 0; nightStart = -1; cine = null; lockT = [-99, -99]; caughtT = 0; raftLast = null;
   ch3 = 0; timerT = 0; millP = 0; millDone = 0; festival = null; seesawKick = [];
+  ch4 = 0; festDone = 0; bridgeExt = 0; clockH = CLOCK_START[0]; clockM = CLOCK_START[1]; dawn = null;
   dialog = null; transition = null; simTime = 0; playT = 0;
   zoneView.forEach(z => { z.z = -1; z.t = 0; });
   camInit[0] = camInit[1] = true; camYaw[0] = camYaw[1] = 0;
@@ -634,7 +658,7 @@ function saveGame() {
     n: night >= 1 ? 1 : 0, ns: night >= 1 ? +(simTime - nightStart).toFixed(1) : 0,
     c: cats.map(c => [+c.px.toFixed(2), +c.pz.toFixed(2), +c.ang.toFixed(2), c.carry]),
     k: crates.map(k => { const [hx, hy] = k.home || crateHome(k); return [k.x, k.y, hx, hy]; }),
-    i: items.map(it => [it.x, it.y, it.kind]), yaw: [...camYaw], cam: [...camPitch, ...camDist], c3: [ch3, millDone],
+    i: items.map(it => [it.x, it.y, it.kind]), yaw: [...camYaw], cam: [...camPitch, ...camDist], c3: [ch3, millDone], c4: [ch4, festDone, clockH, clockM],
   };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); savedFlash = 1.6; } catch (e) {}
 }
@@ -643,13 +667,14 @@ function loadSave() {
   if (!s) return false;
   try {
     const ok = (x, y) => Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < W && y < H;
-    for (const [x, y, ch] of s.m || []) if (ok(x, y) && ({ '~': '_', Y: 'Z', '+': '/', X: ',', G: 'U', V: ',' })[MAP[y][x]] === ch) grid[y][x] = ch;
+    for (const [x, y, ch] of s.m || []) if (ok(x, y) && ({ '~': '_', Y: 'Z', '+': '/', X: ',', G: 'U', V: ',', O: ',' })[MAP[y][x]] === ch) grid[y][x] = ch;
     pieces = clamp(s.p | 0, 0, 3); fish = clamp(s.f | 0, 0, FISH_TOTAL); quest.basket = s.q ? 1 : 0;
     talked = new Set((s.tk || []).filter(i => NPCS[i])); quests = new Set((s.qs || []).filter(q => typeof q === 'string'));
     chDone = { race: s.ch && s.ch.race ? 1 : 0, rope: s.ch && s.ch.rope ? 1 : 0, loft: s.ch && s.ch.loft ? 1 : 0 };
     levers.done = !!s.ld; levers.forEach(l => { l.pull = levers.done ? LEVER_WINDOW : 0; });
     if (s.n) { night = 1; nightStart = simTime - (+s.ns || 0); }
     if (Array.isArray(s.c3)) { ch3 = s.c3[0] ? 1 : 0; millDone = s.c3[1] ? 1 : 0; millP = millDone; }
+    if (Array.isArray(s.c4)) { ch4 = s.c4[0] ? 1 : 0; festDone = s.c4[1] ? 1 : 0; clockH = clamp(s.c4[2] | 0, 0, 11); clockM = clamp(s.c4[3] | 0, 0, 11); }
     if (Array.isArray(s.k)) crates = s.k.filter(a => ok(a[0], a[1]) && ok(a[2], a[3])).map(([x, y, hx, hy]) => ({ x, y, fx: x, fy: y, t: 1, sink: false, home: [hx, hy] }));
     if (Array.isArray(s.i)) items = s.i.filter(a => ok(a[0], a[1]) && KINDS.includes(a[2])).map(([x, y, kind]) => ({ x, y, kind }));
     (s.c || []).slice(0, 2).forEach(([px, pz, ang, carry], i) => {
@@ -671,7 +696,7 @@ function saveSummary() {
   if (!s) return null;
   const mins = Math.round((Date.now() - s.at) / 60000);
   const when = mins < 1 ? 'just now' : mins < 60 ? `${mins} min ago` : mins < 1440 ? `${Math.round(mins / 60)} h ago` : `${Math.round(mins / 1440)} days ago`;
-  return `Saved: ${s.zone} · ${s.p}/3 bell pieces · ${s.f}/${FISH_TOTAL} fish · ${s.c3 && s.c3[0] ? 'chapter 3' : s.n ? 'night' : 'day'} · ${when}`;
+  return `Saved: ${s.zone} · ${s.p}/3 bell pieces · ${s.f}/${FISH_TOTAL} fish · ${s.c4 && s.c4[0] ? 'chapter 4' : s.c3 && s.c3[0] ? 'chapter 3' : s.n ? 'night' : 'day'} · ${when}`;
 }
 addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
 addEventListener('pagehide', saveGame);
@@ -690,10 +715,10 @@ function stepCat(c, inp, dt) {
   // on a treadwheel the cat runs on the spot and turns the wheel; jumping hops off
   c.wheel = false;
   const wx = Math.round(c.px), wz = Math.round(c.pz);
-  if (tileAt(wx, wz) === 'w' && c.onGround && c.h < 0.3 && c.jumpBuf <= 0) {
+  if ('wu'.includes(tileAt(wx, wz)) && c.onGround && c.h < 0.3 && c.jumpBuf <= 0) {
     c.px += (wx - c.px) * Math.min(1, dt * 12); c.pz += (wz - c.pz) * Math.min(1, dt * 12);
     c.wheel = Math.hypot(inp.mx, inp.mz) > 0.5;
-    if (!c.toldHop) { c.toldHop = true; toast('Run to turn the wheel. Jump to hop off.'); }
+    if (!c.toldHop) { c.toldHop = true; toast(tileAt(wx, wz) === 'u' ? 'Run to lower the drawbridge. Jump to hop off.' : 'Run to turn the wheel. Jump to hop off.'); }
     inp = NO_MOVE; c.vx = c.vz = 0;
   }
   c.vx += (inp.mx * sp - c.vx) * Math.min(1, dt * 12);
@@ -723,6 +748,9 @@ function stepCat(c, inp, dt) {
     if (hard && tileAt(c.x, c.y) === 's') seesawLand(c);
   } else if (c.h > g + 0.02) c.onGround = false;
   unstick(c);
+  if (c.h < -1.6) { fallRespawn(c); return; }
+  // remember the last solid floor this cat stood on, so a fall returns it to the side it came from
+  if (c.onGround && c.h > -0.05 && c.h < 0.3 && !'xe~_su'.includes(tileAt(Math.round(c.px), Math.round(c.pz)))) c.safe = [Math.round(c.px), Math.round(c.pz)];
   c.ride = c.onGround && Math.abs(c.h - (o.h + o.back)) < 0.04 && dist2(o.px, o.pz, c.px, c.pz) < (o.r + c.r) * BACK_REACH ? o : null;
   if (c.ride && !wasRiding) { c.stick = 0.25; c.vx = c.vz = 0; }
   c.spd = c.wheel ? 3.2 : Math.hypot(c.vx, c.vz);
@@ -742,7 +770,7 @@ function onBlock(c, hit, inp, dt) {
   }
   const k = crateAt(hit.tx, hit.tz);
   if (k && k.t >= 1 && c.h < 0.2) {
-    if (c.small) { c.blockT += dt; if (c.blockT > 0.3) { c.blockT = -2; bumpMsg('Too heavy for little Moss! Ember can push crates.'); } return; }
+    if (c.small) { c.blockT += dt; if (c.blockT > 0.3) { c.blockT = -2; bumpMsg('Too heavy for little Sunshine! Daydream can push crates.'); } return; }
     const dx = hit.tx - c.px, dz = hit.tz - c.pz;
     const ax = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx), 0] : [0, Math.sign(dz)];
     if (inp.mx * ax[0] + inp.mz * ax[1] > 0.5) { c.push += dt; if (c.push > 0.22) { c.push = 0; pushCrate(k, ax[0], ax[1]); } }
@@ -751,7 +779,7 @@ function onBlock(c, hit, inp, dt) {
   c.blockT += dt;
   if (c.blockT < 0.45) return;
   c.blockT = -2;
-  if (ch === 'o') bumpMsg('Ember is too big for the cat-flap. Moss can squeeze through!');
+  if (ch === 'o') bumpMsg('Daydream is too big for the cat-flap. Sunshine can squeeze through!');
   else if (ch === 'Y') bumpMsg('A heavy portcullis. Pull both levers in the market at the same time!');
   else if (ch === '+') bumpMsg('The tower door is locked. Brother Thistle might know where the key went.');
   else if (ch === '~') bumpMsg('Cats and water do not mix. Maybe a crate could make a bridge?');
@@ -789,6 +817,8 @@ function interact(id) {
   if (ni >= 0) { openDialog(ni, c); return; }
   const li = levers.findIndex(l => dist2(l.x, l.y, c.px, c.pz) < 1.25);
   if (li >= 0) { pullLever(li); return; }
+  if (dist2(HOUR_CRANK[0], HOUR_CRANK[1], c.px, c.pz) < 1.3) { turnClockHand(true); return; }
+  if (dist2(MIN_CRANK[0], MIN_CRANK[1], c.px, c.pz) < 1.3) { turnClockHand(false); return; }
   if (nearCrank(c)) { crankPress(); return; }
   if (tileAt(PADLOCK[0], PADLOCK[1]) === 'G' && dist2(PADLOCK[0], PADLOCK[1], c.px, c.pz) < 1.5) { turnLock(c); return; }
   // the cat standing on high ground (a ledge, the mossy rocks, the gallery) can pull its partner up
@@ -829,7 +859,7 @@ function openDialog(ni, c) {
 }
 function dialogLines() { return NPCS[dialog.n].talk[dialog.v].lines; }
 function questDone(n) {
-  return { hen: quest.basket, dog: pieces === 3, owl: !grid.some(r => r.includes('+')), squirrel: chDone.race, goose: chDone.rope, badger: chDone.loft, fox: !!festival }[n.kind];
+  return { hen: quest.basket, dog: pieces === 3, owl: !grid.some(r => r.includes('+')), squirrel: chDone.race, goose: chDone.rope, badger: chDone.loft, fox: festDone, tortoise: !!dawn }[n.kind];
 }
 function advance() {
   dialog.i++; sfx('talk');
@@ -914,7 +944,7 @@ function ropeTick(dt) {
   }
 }
 // ---------- night chapter ----------
-const RAFT_PHASE = [0, 1.9];
+const RAFT_PHASE = [0, 1.9, 0.4, 2.6];
 function raftPos(r, i = RAFTS.indexOf(r)) {
   const travel = Math.abs(r.z1 - r.z0) / RAFT_SPEED, cycle = 2 * (travel + RAFT_PAUSE);
   const t = (((simTime + RAFT_PHASE[i]) % cycle) + cycle) % cycle;
@@ -1078,7 +1108,48 @@ function festivalTick(dt) {
     burst(BEACON[0] - 6 + Math.random() * 12, BEACON[1] - 6 + Math.random() * 8, cols[Math.floor(Math.random() * 5)], 22, 5 + Math.random() * 3);
     if (Math.random() < 0.5) sfx('pop');
   }
-  if (festival.t > 7 && !transition) transition = { t: 0 };
+  if (festival.t > 7) { festival = null; festDone = 1; if (!ch4) startChapter4(); }
+}
+
+// ---------- chapter 4: the Clocktower ----------
+function startChapter4() {
+  ch4 = 1;
+  if (grid[TOWER_DOOR[1]][TOWER_DOOR[0]] === 'O') grid[TOWER_DOOR[1]][TOWER_DOOR[0]] = ',';
+  sfx('bell');
+  quests.add('Restart the clock'); showQuest('New quest', 'Restart the clock');
+  toast('BONG... the clocktower strikes thirteen and stops! Its door on the east of the hill swings open.');
+}
+function fallRespawn(c) {
+  const spots = zoneOf(c.px, c.pz) === 10 ? CLOCK_SAFE : DOCKS;
+  const [x, z] = c.safe && dist2(c.safe[0], c.safe[1], c.px, c.pz) < 8 ? c.safe : spots.reduce((b, d) => dist2(d[0], d[1], c.px, c.pz) < dist2(b[0], b[1], c.px, c.pz) ? d : b);
+  placeCat(c, x, z); sfx('bump'); burst(x, z, '#d9a520', 10, 0.5);
+  toast(`Whoops! ${CAT_COL[c.id].name} tumbles into the gears and scrambles back out.`);
+}
+function ch4Tick(dt) {
+  const treadling = cats.some(c => c.wheel && tileAt(c.x, c.y) === 'u');
+  const before = bridgeExt;
+  bridgeExt = clamp(bridgeExt + (treadling ? dt / BRIDGE_RISE : -dt / BRIDGE_FALL), 0, 1);
+  if ((before <= 0.85) !== (bridgeExt <= 0.85)) sfx('gate');
+  if (dawn) {
+    dawn.t += dt;
+    night = Math.max(0, 1 - dawn.t / 4);
+    if (dawn.t > 7 && !transition) transition = { t: 0 };
+  }
+}
+// a clock crank only grips while the other cat stands on the clutch stone by the opposite crank
+function turnClockHand(hour) {
+  if (dawn) return;
+  const [cx, cy] = hour ? HOUR_CLUTCH : MIN_CLUTCH;
+  if (!cats.some(c => c.x === cx && c.y === cy && c.onGround)) {
+    toast('The crank spins freely. Someone has to stand on the brass clutch stone by the other crank!'); sfx('crankBad'); return;
+  }
+  if (hour) clockH = (clockH + 1) % 12; else clockM = (clockM + 1) % 12;
+  sfx('crankGood');
+  if (clockH === CLOCK_GOAL[0] && clockM === CLOCK_GOAL[1]) {
+    dawn = { t: 0 }; sfx('bell');
+    showQuest('Quest complete', 'Restart the clock');
+    toast('Six o clock! The great clock ticks again, and the sun begins to rise.');
+  }
 }
 
 const CRANK = (() => { for (let y = 0; y < MAP.length; y++) { const x = MAP[y].indexOf('j'); if (x >= 0) return [x, y]; } return [0, 0]; })();
@@ -1313,6 +1384,7 @@ function update(dt) {
   });
   if (rope) ropeTick(dt);
   if (ch3) { timerTick(dt); millTick(dt); festivalTick(dt); }
+  if (ch4) ch4Tick(dt);
   for (const k of crates) {
     if (k.t < 1) {
       k.t = Math.min(1, k.t + dt / MOVE_T);
@@ -1340,7 +1412,7 @@ function update(dt) {
 }
 
 // ---------- online play ----------
-// The host runs the game and plays Moss; the friend plays Ember. Both join a
+// The host runs the game and plays Sunshine; the friend plays Daydream. Both join a
 // named room. The host shares the whole game state in its presence; the friend
 // shares only its movement and press counters. Presence is untrusted, so
 // everything read from it is clamped before use.
@@ -1396,7 +1468,7 @@ function onPeersChange(n, peers) {
   if (!p) return;
   if (!n.partner) {
     n.partner = p.peer; n.gone = false;
-    if (n.role === 'host') { startGame(n.cont); toast('Your friend joined! You are Moss, they are Ember.'); }
+    if (n.role === 'host') { startGame(n.cont); toast('Your friend joined! You are Sunshine, they are Daydream.'); }
   }
   if (n.role === 'guest' && p.presence.s && p.presence !== n.lastSnap) {
     n.lastSnap = p.presence;
@@ -1442,6 +1514,7 @@ function snapshot() {
       rope ? 1 : 0, chDone.race, chDone.rope, chDone.loft, r2(simTime)],
     n: [r2(night), r2(nightStart), cine ? r2(cine.t) : -1, r2(caughtT)],
     c3: [ch3, r2(timerT), r2(millP), millDone, festival ? r2(festival.t) : -1, cats[0].wheel ? 1 : 0, cats[1].wheel ? 1 : 0],
+    c4: [ch4, festDone, r2(bridgeExt), clockH, clockM, dawn ? r2(dawn.t) : -1],
   };
 }
 function applyChallenges(x) {
@@ -1463,7 +1536,7 @@ function applySnap(s) {
   if (Array.isArray(s.m)) for (const a of s.m.slice(0, 60)) {
     if (!Array.isArray(a)) continue;
     const x = num(a[0], 0, W - 1) | 0, y = num(a[1], 0, H - 1) | 0, b = MAP[y][x], ch = a[2];
-    if ((b === '~' && ch === '_') || (b === 'Y' && ch === 'Z') || (b === '+' && ch === '/') || (b === 'X' && ch === ',') || (b === 'G' && ch === 'U') || (b === 'V' && ch === ',')) grid[y][x] = ch;
+    if ((b === '~' && ch === '_') || (b === 'Y' && ch === 'Z') || (b === '+' && ch === '/') || (b === 'X' && ch === ',') || (b === 'G' && ch === 'U') || (b === 'V' && ch === ',') || (b === 'O' && ch === ',')) grid[y][x] = ch;
   }
   if (Array.isArray(s.c)) s.c.slice(0, 2).forEach((a, i) => {
     if (!Array.isArray(a)) return;
@@ -1491,6 +1564,11 @@ function applySnap(s) {
     ch3 = s.c3[0] ? 1 : 0; timerT = num(s.c3[1], 0, TIMER); millP = num(s.c3[2], 0, 1); millDone = s.c3[3] ? 1 : 0;
     const ft = num(s.c3[4], -1, 60); festival = ft >= 0 ? { t: ft } : null;
     cats[0].wheel = !!s.c3[5]; cats[1].wheel = !!s.c3[6];
+  }
+  if (Array.isArray(s.c4)) {
+    ch4 = s.c4[0] ? 1 : 0; festDone = s.c4[1] ? 1 : 0; bridgeExt = num(s.c4[2], 0, 1);
+    clockH = num(s.c4[3], 0, 11) | 0; clockM = num(s.c4[4], 0, 11) | 0;
+    const dt4 = num(s.c4[5], -1, 60); dawn = dt4 >= 0 ? { t: dt4 } : null;
   }
   if (Array.isArray(s.n)) {
     night = num(s.n[0], 0, 1); nightStart = num(s.n[1], -1, 1e7);
@@ -1726,6 +1804,7 @@ let world = null, builtSig = '', plateM = [], gateM = [], waterM = [], flapM = [
 let bellPivot = null, clapper = null, catM = [], crateM = [], itemM = [], itemSig = '', shaftM = [];
 let hoistM = null, crankM = null, ringM = [], maypoleDeco = null, crankVis = 0;
 let seesawM = [], wheelM = [], sailsM = null, beaconFire = null;
+let bridgeM = [], gearM = [], clockHands = null, clockCranks = [];
 const isCobble = (x, y, ch) => ch === ',' || y <= 13 || 'oYZ+/ABCabc>^'.includes(ch);
 
 // sky dome, rolling hills and drifting clouds (built once)
@@ -1831,9 +1910,14 @@ function buildWorld() {
   world = new THREE.Group();
   fadeTiles = new Map(); fadedNow = new Map(); shaftM = []; ringM = []; hoistM = null; crankM = null; maypoleDeco = null;
   seesawM = []; wheelM = []; sailsM = null; beaconFire = null;
+  bridgeM = []; gearM = []; clockHands = null; clockCranks = [];
   plateM = []; gateM = []; waterM = []; flapM = []; leverM = []; npcM = []; bellPivot = null; clapper = null;
   const B = new Batch(), BS = new Batch();
-  world.add(mesh(GEO.box, '#6c9650', 160, 0.4, 160, W / 2, -0.42, H / 2, false));
+  // meadow all around the village (but not under it, so pits look deep), and a dark floor far below the village
+  const M = 80, x0 = -0.5, x1 = W - 0.5, z0 = -0.5, z1 = H - 0.5, meadow = '#6c9650';
+  world.add(mesh(GEO.box, meadow, W + 2 * M, 0.4, M, W / 2 - 0.5, -0.42, z0 - M / 2, false), mesh(GEO.box, meadow, W + 2 * M, 0.4, M, W / 2 - 0.5, -0.42, z1 + M / 2, false));
+  world.add(mesh(GEO.box, meadow, M, 0.4, H, x0 - M / 2, -0.42, H / 2 - 0.5, false), mesh(GEO.box, meadow, M, 0.4, H, x1 + M / 2, -0.42, H / 2 - 0.5, false));
+  world.add(mesh(GEO.box, '#0e0b14', W, 0.2, H, W / 2 - 0.5, -2.9, H / 2 - 0.5, false));
   for (let i = 0; i < 300; i++) {
     const x = -10 + hash(i, 3) * (W + 20), y = -10 + hash(i, 4) * (H + 20);
     if (x > -1.2 && x < W + 0.2 && y > -1.2 && y < H + 0.2) continue;
@@ -1845,7 +1929,7 @@ function buildWorld() {
   const flowerCols = ['#f7b2c4', '#fff1a8', '#c9b6f2'].map(c => mat(c));
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const ch = grid[y][x], h = hash(x, y), key = x + ',' + y;
-    if (ch !== '~' && ch !== '_') B.add(GEO.box, isCobble(x, y, ch) ? cobbleMat : grassMat, x, -0.1, y, 1.002, 0.2, 1.002);
+    if (ch !== '~' && ch !== '_' && ch !== 'x' && ch !== 'e') B.add(GEO.box, isCobble(x, y, ch) ? cobbleMat : grassMat, x, -0.1, y, 1.002, 0.2, 1.002);
     if (ch === '.' && h > 0.45) for (let i = 0; i < 4; i++) B.add(GEO.cone, mat('#5f9147'), x - 0.3 + h * 0.5 + i * 0.05, 0.08, y - 0.2 + hash(x + i, y) * 0.4, 0.035, 0.16 + i * 0.03, 0.035);
     const tg = new THREE.Group();
     switch (ch) {
@@ -2044,7 +2128,7 @@ function buildWorld() {
         world.add(pivot); seesawM.push({ pivot, along, pair });
         break;
       }
-      case 'w': {
+      case 'w': case 'u': {
         for (const s of [-1, 1]) tg.add(mesh(GEO.box, '#6b4a2e', 0.08, 1.3, 0.1, x + s * 0.4, 0.65, y));
         const wheel = new THREE.Group(); wheel.position.set(x, 0.62, y);
         const rim = mesh(GEO.torus, '#8b5a2b', 0.58, 0.58, 0.9, 0, 0, 0); rim.rotation.y = Math.PI / 2; wheel.add(rim);
@@ -2062,6 +2146,42 @@ function buildWorld() {
         tg.add(mesh(GEO.box, towerMat, 1.04, 0.3, 0.6, x, 2.1, y), mesh(GEO.box, '#6b4a2e', 0.64, 1.75, 0.12, x, 0.88, y));
         addFade(key, tg); break;
       case 'M': if (MAP[y][x - 1] !== 'M' && MAP[y - 1][x] !== 'M') buildWindmill(world, x, y); break;
+      case 'x': case 'e': {
+        world.add(mesh(GEO.box, '#141018', 1, 0.2, 1, x, -2.6, y, false));
+        if (h > 0.62) { const gear = mesh(GEO.torus, gold, 0.42, 0.42, 0.6, x, -1.0 - h * 0.6, y, false); gear.rotation.x = Math.PI / 2; world.add(gear); gearM.push({ m: gear, axis: 'z', speed: (h > 0.8 ? 1 : -1) * (0.4 + h) }); }
+        if (ch === 'e') { const plank = mesh(GEO.box, '#a0703f', 0.92, 0.12, 1.0, x, -1.5, y); world.add(plank); bridgeM.push(plank); }
+        break;
+      }
+      case 'f':
+        world.add(mesh(GEO.cyl, mat('#d9a520', { emissive: '#7a5a10', emissiveIntensity: 0.4 }), 0.4, 0.08, 0.4, x, 0.04, y));
+        world.add(mesh(GEO.torus, gold, 0.24, 0.24, 0.24, x, 0.09, y, false));
+        break;
+      case 'h': case 'r': {
+        tg.add(mesh(GEO.box, stoneMats[1], 0.5, 0.5, 0.5, x, 0.25, y));
+        const wheel = new THREE.Group(); wheel.position.set(x, 0.85, y);
+        const rim = mesh(GEO.torus, ch === 'h' ? '#c8423b' : '#3f6fa3', 0.32, 0.32, 0.32, 0, 0, 0); rim.rotation.y = Math.PI / 2; wheel.add(rim);
+        for (let k = 0; k < 4; k++) { const sp = mesh(GEO.box, '#3d3d44', 0.05, 0.6, 0.05, 0, 0, 0, false); sp.rotation.x = k * Math.PI / 4; wheel.add(sp); }
+        tg.add(mesh(GEO.box, '#3d3d44', 0.1, 0.6, 0.1, x, 0.55, y));
+        tg.add(wheel); clockCranks.push({ wheel, hour: ch === 'h', ang: 0 });
+        break;
+      }
+      case 'E': {
+        tg.add(mesh(GEO.box, towerMat, 1, 5.2, 1, x, 2.6, y));
+        if (x === 53) buildClockFace(world);
+        break;
+      }
+      case 'J': {
+        tg.add(mesh(GEO.box, towerMat, 1, 3.2, 1, x, 1.6, y));
+        const face = x < 60 ? 1 : -1, gear = new THREE.Group(); gear.position.set(x + face * 0.52, 1.6, y); gear.rotation.y = Math.PI / 2;
+        gear.add(mesh(GEO.torus, gold, 0.5, 0.5, 0.5, 0, 0, 0, false));
+        for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; gear.add(mesh(GEO.box, gold, 0.14, 0.14, 0.1, Math.cos(a) * 0.68, Math.sin(a) * 0.68, 0, false)); }
+        tg.add(gear); gearM.push({ m: gear, axis: 'z', speed: face * 0.5 });
+        addFade(key, tg); break;
+      }
+      case 'O':
+        tg.add(mesh(GEO.box, towerMat, 0.6, 2.4, 0.2, x, 1.2, y - 0.42), mesh(GEO.box, towerMat, 0.6, 2.4, 0.2, x, 1.2, y + 0.42));
+        tg.add(mesh(GEO.box, towerMat, 0.6, 0.3, 1.04, x, 2.4, y), mesh(GEO.box, '#6b4a2e', 0.12, 2.0, 0.64, x, 1.0, y));
+        addFade(key, tg); break;
       case '^':
         world.add(mesh(GEO.box, stoneMats[2], 1, LEDGE_H, 1, x, LEDGE_H / 2, y));
         B.add(GEO.box, cobbleMat, x, LEDGE_H + 0.01, y, 1.0, 0.02, 1.0);
@@ -2187,6 +2307,21 @@ function buildWorld() {
   scene.add(world);
 }
 
+// the great clock on the clocktower's north wall, facing the chamber
+function buildClockFace(g) {
+  const cx = 63.5, cz = 28.53, cy = 3.0, R = 2.4;
+  const face = mesh(GEO.cyl, mat('#f3ead2', { emissive: '#4a3e22', emissiveIntensity: 0.35 }), R, 0.08, R, cx, cy, cz, false); face.rotation.x = Math.PI / 2; g.add(face);
+  const rim = mesh(GEO.torus, gold, R, R, R * 0.6, cx, cy, cz + 0.04, false); g.add(rim);
+  for (let k = 0; k < 12; k++) {
+    const a = k * Math.PI / 6, big = k % 3 === 0;
+    const t = mesh(GEO.box, '#3d2a1a', big ? 0.16 : 0.08, big ? 0.42 : 0.24, 0.04, cx + Math.sin(a) * R * 0.82, cy + Math.cos(a) * R * 0.82, cz + 0.07, false);
+    t.rotation.z = -a; g.add(t);
+  }
+  const hand = (len, wide, col) => { const p = new THREE.Group(); p.position.set(cx, cy, cz + 0.1); p.add(mesh(GEO.box, col, wide, len, 0.05, 0, len * 0.42, 0, false)); g.add(p); return p; };
+  clockHands = { h: hand(1.3, 0.16, '#2b2230'), m: hand(2.0, 0.09, '#5a3d27'), ha: 0, ma: 0 };
+  g.add(mesh(GEO.sphere, gold, 0.12, 0.12, 0.06, cx, cy, cz + 0.14, false));
+  g.add(glow(cx, cy, cz + 0.6, 6, '#ffe8b0'));
+}
 // the windmill fills the 4x4 block of M tiles whose top-left corner is (x0, z0)
 function buildWindmill(g, x0, z0) {
   const cx = x0 + 1.5, cz = z0 + 1.5, grp = new THREE.Group();
@@ -2263,6 +2398,13 @@ function buildNPC(kind) {
     for (const s of [-1, 1]) { g.add(mesh(GEO.sphere, '#ffffff', 0.035, 0.035, 0.02, s * 0.06, 0.62, 0.23, false)); g.add(mesh(GEO.sphere, '#2b2230', 0.02, 0.02, 0.02, s * 0.06, 0.62, 0.25, false)); }
     g.add(mesh(GEO.cyl, '#3d3d44', 0.015, 0.16, 0.015, -0.05, 0.08, 0), mesh(GEO.cyl, '#3d3d44', 0.015, 0.16, 0.015, 0.05, 0.08, 0));
     g.add(mesh(GEO.torus, gold, 0.06, 0.06, 0.06, 0.1, 0.5, 0.2, false));
+  } else if (kind === 'tortoise') {
+    g.add(mesh(GEO.sphere, '#5e7d3a', 0.36, 0.26, 0.42, 0, 0.26, -0.04));
+    for (const [px, pz] of [[0, 0.1], [-0.15, -0.12], [0.15, -0.12]]) g.add(mesh(GEO.sphere, '#7d9a4a', 0.12, 0.05, 0.12, px, 0.48, pz, false));
+    g.add(mesh(GEO.sphere, '#a8b07a', 0.13, 0.12, 0.15, 0, 0.32, 0.42));
+    for (const [px, pz] of [[-0.24, 0.22], [0.24, 0.22], [-0.24, -0.26], [0.24, -0.26]]) g.add(mesh(GEO.cyl, '#a8b07a', 0.07, 0.18, 0.07, px, 0.09, pz));
+    for (const sx of [-1, 1]) g.add(mesh(GEO.torus, gold, 0.04, 0.04, 0.04, sx * 0.05, 0.36, 0.55, false));
+    eyes(0.36, 0.53, 0.05, 0.02);
   } else if (kind === 'fox') {
     g.add(mesh(GEO.sphere, '#d9692e', 0.22, 0.22, 0.34, 0, 0.32, 0));
     g.add(mesh(GEO.sphere, '#fbf1e2', 0.14, 0.16, 0.1, 0, 0.32, 0.24, false));
@@ -2446,8 +2588,14 @@ function syncChallenges(time, dt) {
   syncBunting();
 }
 // rafts on the flooded cellar
-const raftM = RAFTS.map(() => {
+const raftM = RAFTS.map((r, i) => {
   const g = new THREE.Group();
+  if (i >= 2) { // brass platforms in the clocktower
+    g.add(mesh(GEO.cyl, mat('#c9a24a', { emissive: '#5a4210', emissiveIntensity: 0.35 }), 0.5, 0.14, 0.5, 0, RAFT_H - 0.07, 0));
+    g.add(mesh(GEO.torus, gold, 0.48, 0.48, 0.3, 0, RAFT_H - 0.05, 0, false));
+    g.children[1].rotation.x = Math.PI / 2;
+    scene.add(g); return g;
+  }
   g.add(mesh(GEO.box, '#8b5a2b', 0.96, 0.14, 0.96, 0, RAFT_H - 0.07, 0));
   for (const bx of [-0.32, 0, 0.32]) g.add(mesh(GEO.box, '#6b4a2e', 0.04, 0.02, 0.96, bx, RAFT_H + 0.005, 0, false));
   g.add(mesh(GEO.cyl, '#3d3d44', 0.025, 0.6, 0.025, 0.4, RAFT_H + 0.3, 0.4, false), mesh(GEO.box, glowMat, 0.1, 0.13, 0.1, 0.4, RAFT_H + 0.62, 0.4, false));
@@ -2509,7 +2657,17 @@ function syncCh3(time, dt) {
   });
   wheelM.forEach(wm => { const spin = cats.some(c => c.wheel && c.x === wm.x && c.y === wm.y); wm.ang += (spin ? 5 : 0) * dt; wm.wheel.rotation.x = wm.ang; });
   if (sailsM) sailsM.rotation.z -= dt * (millDone ? 1.4 : 0.6 * millP + 0.03);
-  if (beaconFire) beaconFire.scale.setScalar(festival ? 3.2 + Math.sin(time * 9) * 0.3 : 1.2 + Math.sin(time * 5) * 0.1);
+  bridgeM.forEach(p => { p.position.y += ((-1.5 + 1.44 * bridgeExt) - p.position.y) * Math.min(1, dt * 10); });
+  gearM.forEach(gm => { gm.m.rotation[gm.axis] += gm.speed * dt * (dawn ? 3 : 1); });
+  if (clockHands) {
+    const ht = -(clockH + clockM / 12) * Math.PI / 6, mt = -clockM * Math.PI / 6;
+    // turn the short way round, so passing 12 keeps the hand moving forward
+    const turn = (from, to) => { const d = Math.atan2(Math.sin(to - from), Math.cos(to - from)); return from + d * Math.min(1, dt * 6); };
+    clockHands.ha = turn(clockHands.ha, ht); clockHands.ma = turn(clockHands.ma, mt);
+    clockHands.h.rotation.z = clockHands.ha; clockHands.m.rotation.z = clockHands.ma;
+  }
+  clockCranks.forEach(cc => { const t = (cc.hour ? clockH : clockM) * Math.PI / 3; cc.ang += (t - cc.ang) * Math.min(1, dt * 8); cc.wheel.rotation.x = cc.ang; });
+  if (beaconFire) beaconFire.scale.setScalar(festival || festDone ? 3.2 + Math.sin(time * 9) * 0.3 : 1.2 + Math.sin(time * 5) * 0.1);
   const inWood = ch3 && cats.some(c => c.pz > 27.5);
   fireflies.p.visible = inWood;
   if (inWood) { const c = cats.find(q => q.pz > 27.5); driftPoints(fireflies, c.px, c.pz, time, dt, false, 8, 2.4); }
@@ -2752,8 +2910,8 @@ function drawHUD() {
     ctx.fillText(`Online · you are ${CAT_COL[me].name} · WASD/arrows · Space/Enter jump · F or / use`, 860, Y + 30);
     ctx.fillStyle = '#cbbfd8'; ctx.fillText('Esc leave', 944, Y + 30);
   } else {
-    ctx.fillStyle = '#a6e3b5'; ctx.fillText('Moss: WASD · Space jump · F use · Q/E camera', 762, Y + 22);
-    ctx.fillStyle = '#ffb59e'; ctx.fillText('Ember: arrows · Enter jump · / use · , . camera', 762, Y + 39);
+    ctx.fillStyle = '#a6e3b5'; ctx.fillText('Sunshine: WASD · Space jump · F use · Q/E camera', 762, Y + 22);
+    ctx.fillStyle = '#ffb59e'; ctx.fillText('Daydream: arrows · Enter jump · / use · , . camera', 762, Y + 39);
     ctx.fillStyle = '#cbbfd8'; ctx.fillText('R crates · drag/scroll: camera', 944, Y + 22); ctx.fillText('Esc save & quit', 944, Y + 39);
   }
   // map button
@@ -2919,13 +3077,14 @@ let lastFrameDt = 0.016;
 const MT = 17, mapCanvas = document.createElement('canvas');
 mapCanvas.width = W * MT; mapCanvas.height = H * MT;
 let mapSig = '', mapOpen = false;
-const MAP_LABELS = [[12, 31.5, 'Whispering Wood'], [36, 43, 'Windmill Hill'], [6, 9.6, 'Bell Tower'], [18, 9.4, 'Market Square'], [29.5, 7.4, 'Castle Courtyard'], [6, 17, 'Cottage Lane'], [18.3, 15.3, 'Village Green'], [27.5, 24.6, "Tansy's Garden"], [43, 8.2, 'Old Keep'], [43, 21.5, 'Flooded Cellar']];
+const MAP_LABELS = [[63.5, 43.5, 'Clocktower'], [12, 31.5, 'Whispering Wood'], [36, 43, 'Windmill Hill'], [6, 9.6, 'Bell Tower'], [18, 9.4, 'Market Square'], [29.5, 7.4, 'Castle Courtyard'], [6, 17, 'Cottage Lane'], [18.3, 15.3, 'Village Green'], [27.5, 24.6, "Tansy's Garden"], [43, 8.2, 'Old Keep'], [43, 21.5, 'Flooded Cellar']];
 function renderMapImage() {
   const g = mapCanvas.getContext('2d'), T = MT;
   const col = { '#': '#6e6252', R: '#5d5248', H: '#b5552f', T: '#3f7a4a', S: '#c8423b', L: '#c9bb98', W: '#4f86b0', F: '#a0703f', '.': '#86b562', ',': '#cdbf9c', '*': '#9cc276',
     '~': '#5aa6d6', _: '#a77446', '^': '#9d9384', '>': '#f2c14e', y: '#cdbf9c', Y: '#4a4a52', Z: '#cdbf9c', '+': '#8b5a2b', '/': '#cdbf9c', n: '#8b5a2b', m: '#9b6a3f',
     p: '#a35a3c', q: '#d9b565', k: '#cdbf9c', j: '#cdbf9c', P: '#86b562', X: '#4a4a52', Q: '#cdbf9c', g: '#3f7a3a', G: '#f2c14e', U: '#cdbf9c', o: '#6e6252',
-    i: '#7d8a6a', l: '#a0703f', s: '#d9b565', w: '#8b5a2b', M: '#efe3c8', K: '#f2c14e', V: '#4a4a52' };
+    i: '#7d8a6a', l: '#a0703f', s: '#d9b565', w: '#8b5a2b', M: '#efe3c8', K: '#f2c14e', V: '#4a4a52',
+    O: '#4a4a52', E: '#8a7a6a', J: '#b08d3a', x: '#1c1824', e: '#a0703f', u: '#8b5a2b', f: '#d9a520', h: '#c8423b', r: '#3f6fa3' };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const ch = grid[y][x], X = x * T, Y = y * T;
     g.fillStyle = x > 35 && ch === '~' ? '#2f6b5e' : col[ch] || (isPlate(ch) ? '#cdbf9c' : isGate(ch) ? '#cdbf9c' : '#86b562');
@@ -2941,6 +3100,10 @@ function renderMapImage() {
     if (ch === 'P') { g.fillStyle = '#efe3c8'; g.beginPath(); g.arc(X + T / 2, Y + T / 2, 3, 0, 7); g.fill(); }
     if (ch === 'S') { g.fillStyle = '#f3e6cc'; for (let i = 0; i < 3; i++) g.fillRect(X + 2 + i * 6, Y, 3, T); }
   }
+  if (!ch4) { // the clocktower stays hidden until chapter 4
+    g.fillStyle = 'rgba(30,26,44,.82)'; g.fillRect(52 * T, 27 * T, (W - 52) * T, (H - 27) * T);
+    g.fillStyle = '#d8c9e6'; g.font = 'italic 13px Georgia'; g.textAlign = 'center'; g.fillText('Opens later', 64 * T, 38 * T);
+  }
   if (!ch3) { // the wood and the hill stay hidden until chapter 3
     g.fillStyle = 'rgba(30,26,44,.82)'; g.fillRect(0, 28 * T, W * T, (H - 28) * T);
     g.fillStyle = '#d8c9e6'; g.font = 'italic 15px Georgia'; g.textAlign = 'center'; g.fillText('Opens later in the story', W / 2 * T, 38 * T);
@@ -2951,7 +3114,7 @@ function renderMapImage() {
   }
 }
 function syncMapImage() {
-  const sig = grid.map(r => r.join('')).join('') + (night >= 1 ? 'N' : 'D') + ch3;
+  const sig = grid.map(r => r.join('')).join('') + (night >= 1 ? 'N' : 'D') + ch3 + ch4;
   if (sig !== mapSig) { mapSig = sig; renderMapImage(); }
 }
 function objective() {
@@ -2973,6 +3136,13 @@ function objective() {
       return { text: 'Turn both giant keys in the padlock at the same time', x: PADLOCK[0], y: PADLOCK[1] };
     }
     return { text: 'Talk to the magpie in the treasure room', x: 45, y: 26 };
+  }
+  if (festDone) {
+    const inTower = c => c.px > 51.5 && c.pz > 27.5;
+    if (!cats.every(inTower)) return { text: 'Go to the clocktower door on the east side of Windmill Hill', x: TOWER_DOOR[0], y: TOWER_DOOR[1] };
+    if (cats.some(c => c.pz > 37.5)) return { text: 'Run a gear treadle to lower the drawbridge for your partner', x: 63, y: 38.5 };
+    if (cats.some(c => c.pz > 32.5)) return { text: 'Ride the brass platforms over the gears', x: 63.5, y: 34.5 };
+    return { text: `Set the clock to 6:00. It shows ${clockH || 12}:${String(clockM * 5).padStart(2, '0')}`, x: 63.5, y: 28.6 };
   }
   const fox = NPCS.findIndex(n => n.kind === 'fox');
   if (cats.some(c => c.pz < 27.5)) return { text: 'Take the south gate in Cottage Lane into the Whispering Wood', x: SOUTH_GATE[0], y: SOUTH_GATE[1] };
@@ -3002,7 +3172,7 @@ function drawMapMarkers(ox, oy, s, time, full) {
   const P = (x, y) => [ox + (x + 0.5) * s, oy + (y + 0.5) * s];
   for (const it of items) {
     if (it.kind === 'fish' && !full) continue;
-    if ((it.x > 35 && night < 1) || (it.y > 27 && !ch3)) continue;
+    if ((it.x > 35 && it.y < 28 && night < 1) || (it.y > 27 && !ch3) || (it.x > 51 && it.y > 27 && !ch4)) continue;
     const [x, y] = P(it.x, it.y);
     if (it.kind === 'piece') { ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.moveTo(x, y - s * 0.45); ctx.lineTo(x + s * 0.3, y); ctx.lineTo(x, y + s * 0.45); ctx.lineTo(x - s * 0.3, y); ctx.fill(); }
     else if (it.kind === 'fish') { ctx.fillStyle = '#7ec3e8'; ellipse(x, y, s * 0.3, s * 0.16); }
@@ -3012,7 +3182,7 @@ function drawMapMarkers(ox, oy, s, time, full) {
     } else { ctx.strokeStyle = '#e0a92e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x - s * 0.15, y, s * 0.16, 0, 7); ctx.moveTo(x, y); ctx.lineTo(x + s * 0.35, y); ctx.stroke(); }
   }
   NPCS.forEach((n, i) => {
-    if ((n.x > 35 && night < 1) || (n.y > 27 && !ch3)) return;
+    if ((n.x > 35 && n.y < 28 && night < 1) || (n.y > 27 && !ch3) || (n.x > 51 && n.y > 27 && !ch4)) return;
     const [x, y] = P(n.x, n.y);
     ctx.fillStyle = '#fff4dc'; circle(x, y, s * 0.32);
     ctx.fillStyle = talked.has(i) ? '#8a7a6a' : '#c8423b'; ctx.font = `bold ${Math.round(s * 0.5)}px Georgia`; ctx.textAlign = 'center'; ctx.fillText(talked.has(i) ? '•' : '!', x, y + s * 0.18);
@@ -3033,7 +3203,7 @@ function drawFullMap(time) {
   ctx.strokeStyle = '#fff1d0'; ctx.lineWidth = 2; ctx.strokeRect(ox, oy, w, h);
   ctx.font = 'bold 13px Georgia';
   for (const [x, y, name] of MAP_LABELS) {
-    if ((x > 35 && y < 28 && night < 1) || (y > 28 && !ch3)) continue;
+    if ((x > 35 && y < 28 && night < 1) || (y > 28 && !ch3) || (x > 51 && y > 27 && !ch4)) continue;
     const tx = ox + (x + 0.5) * s, ty = oy + (y + 0.5) * s, tw = ctx.measureText(name).width + 12;
     ctx.fillStyle = 'rgba(43,34,53,.78)'; rrect(tx - tw / 2, ty - 12, tw, 18, 8); ctx.fill();
     ctx.fillStyle = '#fff1d0'; ctx.fillText(name, tx, ty + 2);
@@ -3118,8 +3288,8 @@ function drawTitle(time) {
   drawTown(time);
   drawBell(480, 228, 0.9, 0, false);
   ctx.textAlign = 'center';
-  ctx.font = 'bold 72px Georgia'; ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillText('Pawsbury Bells', 483, 94);
-  ctx.fillStyle = '#fff1d0'; ctx.fillText('Pawsbury Bells', 480, 90);
+  ctx.font = 'bold 72px Georgia'; ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillText('Paws Before Dawn', 483, 94);
+  ctx.fillStyle = '#fff1d0'; ctx.fillText('Paws Before Dawn', 480, 90);
   ctx.font = 'italic 20px Georgia'; ctx.fillStyle = '#f3dce6';
   ctx.fillText('A cozy two-cat co-op adventure', 480, 124);
   drawCat2D(titleCats[0], time, 400, 540, 2.2);
@@ -3158,8 +3328,8 @@ function drawTitle(time) {
   }
   ctx.fillStyle = 'rgba(43,34,53,.85)'; rrect(60, 568, 840, 100, 16); ctx.fill();
   ctx.font = '14px Georgia'; ctx.textAlign = 'left';
-  ctx.fillStyle = '#a6e3b5'; ctx.fillText('Moss  ·  WASD move · Space jump · F interact · camera: Q/E turn, Z/X zoom, T/G tilt  ·  fits through cat-flaps', 82, 590);
-  ctx.fillStyle = '#ffb59e'; ctx.fillText("Ember  ·  arrows move · Enter jump · / interact · camera: , . turn, [ ] zoom, ; ' tilt  ·  pushes crates", 82, 611);
+  ctx.fillStyle = '#a6e3b5'; ctx.fillText('Sunshine  ·  WASD move · Space jump · F interact · camera: Q/E turn, Z/X zoom, T/G tilt  ·  fits through cat-flaps', 82, 590);
+  ctx.fillStyle = '#ffb59e'; ctx.fillText("Daydream  ·  arrows move · Enter jump · / interact · camera: , . turn, [ ] zoom, ; ' tilt  ·  pushes crates", 82, 611);
   ctx.fillStyle = '#e8dcf2'; ctx.fillText("Together  ·  hold stones, jump onto each other's backs, pull each other up, pull levers at once", 82, 632);
   ctx.fillStyle = '#ffe9b0'; ctx.fillText('Mouse  ·  drag in your half of the screen to look around, scroll to zoom, double-click to reset  ·  M opens the map', 82, 653);
 }
@@ -3176,11 +3346,11 @@ function drawEnd(time) {
   drawCat2D(titleCats[1], time, 545, 560, 2);
   drawParticles(null);
   ctx.textAlign = 'center'; ctx.font = 'bold 44px Georgia';
-  const head = festival ? 'The Moonlight Festival begins!' : "Pawsbury's treasures come home!";
+  const head = dawn ? 'Morning comes to Pawsbury!' : festDone || festival ? 'The Moonlight Festival begins!' : "Pawsbury's treasures come home!";
   ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillText(head, 482, 72);
   ctx.fillStyle = '#5a2e3a'; ctx.fillText(head, 480, 70);
   ctx.font = 'italic 19px Georgia'; ctx.fillStyle = '#6b3e48';
-  ctx.fillText(festival ? 'The bell rings, the Moon Lantern glows, and Moss and Ember watch the lanterns drift up.' : 'The bell rings, the magpie has two new friends, and Moss and Ember curl up in a sunbeam.', 480, 104);
+  ctx.fillText(dawn ? 'The great clock ticks again, the sun comes up, and Sunshine and Daydream finally curl up for a nap.' : festDone || festival ? 'The bell rings, the Moon Lantern glows, and Sunshine and Daydream watch the lanterns drift up.' : 'The bell rings, the magpie has two new friends, and Sunshine and Daydream curl up in a sunbeam.', 480, 104);
   ctx.font = '16px Georgia';
   ctx.fillText(`Fish treats found: ${fish}/${FISH_TOTAL}   ·   Mother Pip's basket: ${quest.basket ? 'returned' : 'still missing'}`, 480, 132);
   if (endT > 2 && !isGuest()) {
@@ -3198,7 +3368,7 @@ function drawLobby(time) {
     ctx.font = 'bold 64px Georgia'; ctx.fillStyle = '#f2c14e'; ctx.fillText(lobby.code.toUpperCase().split('').join(' '), 480, 310);
     ctx.font = '15px Georgia'; ctx.fillStyle = '#d8c9e6';
     ctx.fillText('They open this same page, press 3, and type it in.', 480, 350);
-    ctx.fillText('You will play Moss; your friend plays Ember.', 480, 374);
+    ctx.fillText('You will play Sunshine; your friend plays Daydream.', 480, 374);
   } else {
     ctx.font = 'bold 26px Georgia'; ctx.fillText("Join a friend's game", 480, 195);
     ctx.font = '16px Georgia'; ctx.fillStyle = '#d8c9e6'; ctx.fillText("Type the 4-character code from your friend's screen:", 480, 232);
@@ -3211,7 +3381,7 @@ function drawLobby(time) {
       else if (i === lobby.code.length && !lobby.joining && Math.sin(time * 6) > 0) ctx.fillRect(x + 18, 310, 20, 3);
     }
     ctx.font = '15px Georgia'; ctx.fillStyle = '#d8c9e6';
-    ctx.fillText(lobby.joining ? 'You will play Ember; your friend plays Moss.' : 'Press Enter to join.', 480, 360);
+    ctx.fillText(lobby.joining ? 'You will play Daydream; your friend plays Sunshine.' : 'Press Enter to join.', 480, 360);
     if (lobby.joining && lobby.t > 8 && !lobby.failed) ctx.fillText('Still looking. Double-check the code with your friend.', 480, 384);
   }
   ctx.font = 'italic 16px Georgia'; ctx.fillStyle = lobby.failed ? '#ffb59e' : '#fff1d0';

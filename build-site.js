@@ -15,7 +15,7 @@ const page = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
-<meta name="description" content="A cozy 3D two-cat co-op adventure. Play on one keyboard or online with a friend.">
+<meta name="description" content="Paws Before Dawn: a cozy 3D two-cat co-op adventure. Play on one keyboard or online with a friend.">
 </head>
 <body>
 ${game}

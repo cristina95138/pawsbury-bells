@@ -1,9 +1,9 @@
-# Pawsbury Bells
+# Paws Before Dawn
 
-A cozy 3D two-cat co-op adventure that runs in the browser. Moss and Ember team up to find
+A cozy 3D two-cat co-op adventure that runs in the browser. Sunshine and Daydream team up to find
 the pieces of the village bell, sneak into the old keep at night to recover a magpie's stolen
-treasures, then cross the Whispering Wood to bring the Moon Lantern from the windmill for the
-Moonlight Festival.
+treasures, cross the Whispering Wood to bring the Moon Lantern from the windmill for the Moonlight
+Festival, and finally climb the Clocktower to restart the clock and bring the morning.
 
 Progress is saved in the browser. In an online game both players keep a copy, so either of you
 can continue later.
@@ -12,14 +12,14 @@ can continue later.
 
 - **One keyboard:** choose 1 on the title screen. Split screen, two players.
 - **Online:** one player chooses 2 and reads out the 4-character code; the other chooses 3 and
-  types it in. The host plays Moss, the friend plays Ember. Online play connects the two
+  types it in. The host plays Sunshine, the friend plays Daydream. Online play connects the two
   browsers directly using [PeerJS](https://peerjs.com/), so a very strict network (some
   workplaces and schools) may block it.
 
 | | Move | Jump | Interact | Turn camera |
 |---|---|---|---|---|
-| Moss | WASD | Space | F | Q / E |
-| Ember | Arrow keys | Enter | / | , and . |
+| Sunshine | WASD | Space | F | Q / E |
+| Daydream | Arrow keys | Enter | / | , and . |
 
 Online, each player can use either set of keys. R puts crates in the current area back
 where they started.
