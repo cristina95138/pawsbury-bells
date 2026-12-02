@@ -1,0 +1,38 @@
+// The level data shared with the web game: Content/Data/level.json, exported from index.html
+// by tools/export-level.js. One tile is one metre (100 Unreal units); tile (x, y) sits at
+// world (x * 100, y * 100), with y running south just like the rows of the web game's map.
+#pragma once
+
+#include "CoreMinimal.h"
+
+constexpr float PBD_TILE = 100.f;
+
+struct FPBDNpc { FString Name, Kind, Quest; int32 X = 0, Y = 0; TArray<FString> Lines; };
+struct FPBDItem { int32 X = 0, Y = 0; FString Kind; };
+struct FPBDCatLook { FString Name; FLinearColor Body, Dark, Light, Scarf; };
+struct FPBDZone { FString Name, Sub; };
+
+struct FPBDLevel
+{
+	int32 W = 0, H = 0;
+	TArray<FString> Map;        // Map[y][x] is one tile, as in the web game's MAP
+	TArray<FString> Zones;      // the area each tile belongs to, one base-36 digit per tile
+	TArray<FPBDZone> ZoneNames;
+	TMap<TCHAR, float> Surface; // tiles cats can stand on, and how high (in tiles)
+	FString Block, Snag;
+	TArray<FIntPoint> Spawns, Crates;
+	TArray<FPBDItem> Items;
+	TArray<FPBDNpc> Npcs;
+	TArray<FPBDCatLook> Cats;
+	TMap<TCHAR, FLinearColor> PlateColours;
+	float Gravity = 12.5f, JumpV = 3.7f, Step = 0.21f, LedgeH = 0.9f, FenceH = 0.45f, CrateH = 0.84f, WallH = 1.4f, BackReach = 1.f;
+
+	bool Load(FString& OutError);
+	TCHAR At(int32 X, int32 Y) const { return (X < 0 || Y < 0 || X >= W || Y >= H) ? TEXT('#') : Map[Y][X]; }
+	int32 ZoneAt(int32 X, int32 Y) const;
+	float SurfaceOf(TCHAR C) const { const float* S = Surface.Find(C); return S ? *S : 0.f; }
+	bool IsBlock(TCHAR C) const { int32 I; return Block.FindChar(C, I); }
+	static FIntPoint TileOf(const FVector& P) { return FIntPoint(FMath::RoundToInt(P.X / PBD_TILE), FMath::RoundToInt(P.Y / PBD_TILE)); }
+	static FVector TileCentre(int32 X, int32 Y, float Z = 0.f) { return FVector(X * PBD_TILE, Y * PBD_TILE, Z); }
+	static FLinearColor Hex(const FString& S) { return FLinearColor(FColor::FromHex(S)); }
+};

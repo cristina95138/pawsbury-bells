@@ -1,0 +1,13 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.8",
+	"Category": "",
+	"Description": "Paws Before Dawn: a cozy two-cat co-op adventure",
+	"Modules": [
+		{
+			"Name": "PawsBeforeDawn",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}

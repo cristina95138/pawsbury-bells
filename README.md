@@ -32,3 +32,6 @@ where they started.
 - `vendor/`: bundled copies of three.js r149 and PeerJS 1.5.4, both MIT licensed.
 - `docs/`: the published website, built from `index.html` by `node build-site.js`.
   Rebuild it after changing the game.
+- `unreal/`: the Unreal Engine 5 version, in progress. It builds its world from the same map
+  (see [unreal/README.md](unreal/README.md)); the web version does not depend on it.
+- `tools/export-level.js`: copies the map from `index.html` into the Unreal version.

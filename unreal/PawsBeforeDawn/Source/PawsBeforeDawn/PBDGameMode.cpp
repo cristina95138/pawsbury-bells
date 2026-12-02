@@ -1,0 +1,140 @@
+#include "PBDGameMode.h"
+#include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Misc/CommandLine.h"
+#include "TimerManager.h"
+#include "UnrealClient.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "PBDCat.h"
+#include "PBDHUD.h"
+#include "PBDPlayerController.h"
+#include "PBDWorld.h"
+
+APBDGameMode::APBDGameMode()
+{
+	DefaultPawnClass = nullptr;
+	PlayerControllerClass = APBDPlayerController::StaticClass();
+	HUDClass = APBDHUD::StaticClass();
+}
+
+void APBDGameMode::BeginPlay()
+{
+	Super::BeginPlay();
+	if (!Level.Load(LoadError))
+	{
+		UE_LOG(LogTemp, Error, TEXT("Paws Before Dawn: %s"), *LoadError);
+		return;
+	}
+	World = GetWorld()->SpawnActor<APBDWorld>();
+	World->Build(Level);
+
+	for (int32 I = 0; I < 2; I++)
+	{
+		const FIntPoint S = Level.Spawns[I];
+		const FTransform At(FRotator(0, -90, 0), FPBDLevel::TileCentre(S.X, S.Y, 60));
+		APBDCat* C = GetWorld()->SpawnActorDeferred<APBDCat>(APBDCat::StaticClass(), At, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
+		C->Setup(I, Level, World);
+		C->CamYaw = -90; // looking north, as the web version starts
+		C->FinishSpawning(At);
+		Cats.Add(C);
+	}
+	Cats[0]->Partner = Cats[1];
+	Cats[1]->Partner = Cats[0];
+
+	// the player who started the game takes Sunshine; a second local player joins as Daydream
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+		if (APlayerController* PC = It->Get()) TakeCat(PC);
+	if (NextPlayer < 2) UGameplayStatics::CreatePlayer(this, 1, true);
+	TestHooks();
+	Toast(TEXT("Sunshine: WASD, Space jump, F use, Q/E turn.   Daydream: arrows, Enter jump, / use, comma and full stop turn."));
+}
+
+void APBDGameMode::PostLogin(APlayerController* NewPlayer)
+{
+	Super::PostLogin(NewPlayer);
+	if (Cats.Num() == 2) TakeCat(NewPlayer);
+}
+
+void APBDGameMode::TakeCat(APlayerController* PC)
+{
+	APBDPlayerController* P = Cast<APBDPlayerController>(PC);
+	if (!P || P->GetPawn() || NextPlayer >= 2) return;
+	P->CatIndex = NextPlayer;
+	P->Possess(Cats[NextPlayer++]);
+}
+
+void APBDGameMode::Toast(const FString& Msg)
+{
+	ToastMsg = Msg;
+	ToastUntil = GetWorld()->GetTimeSeconds() + 3.5 + Msg.Len() / 30.0;
+}
+
+// Command-line hooks for checking the game without playing it by hand:
+//   -pbdat=X,Y      start Sunshine on tile (X, Y) and Daydream south of it, or -pbdat=X,Y,X2,Y2
+//   -pbdyaw=DEG     point both cameras this way (0 = east, -90 = north)
+//   -pbdpitch=DEG   tilt both cameras (default -22)
+//   -pbdwalk=SEC    Sunshine walks forward for this long
+//   -pbdscript=...  timed actions, see below
+//   -pbdshot=FILE   save a screenshot after 8 seconds, then quit
+void APBDGameMode::TestHooks()
+{
+	const TCHAR* Cmd = FCommandLine::Get();
+	FString At;
+	if (FParse::Value(Cmd, TEXT("pbdat="), At, false))
+	{
+		TArray<FString> N;
+		At.ParseIntoArray(N, TEXT(","));
+		for (int32 I = 0; I < 2 && N.Num() >= 2; I++)
+		{
+			const FIntPoint T = N.Num() >= 4 ? FIntPoint(FCString::Atoi(*N[I * 2]), FCString::Atoi(*N[I * 2 + 1])) : FIntPoint(FCString::Atoi(*N[0]), FCString::Atoi(*N[1]) + I);
+			Cats[I]->PlaceOn(T, Level.SurfaceOf(Level.At(T.X, T.Y)) * PBD_TILE);
+		}
+	}
+	float Yaw = 0, Pitch = 0, Walk = 0;
+	if (FParse::Value(Cmd, TEXT("pbdyaw="), Yaw)) for (APBDCat* C : Cats) { C->CamYaw = Yaw; C->SetActorRotation(FRotator(0, Yaw, 0)); }
+	if (FParse::Value(Cmd, TEXT("pbdpitch="), Pitch)) for (APBDCat* C : Cats) C->CamPitch = Pitch;
+	if (FParse::Value(Cmd, TEXT("pbdwalk="), Walk)) Cats[0]->TestWalk = Walk;
+	// -pbdscript=TIME:ACTION;...  with ACTION w (walk on), s (stop), j (jump), u (use) and the cat's number,
+	// for example 0.5:w0;0.8:j0 makes Sunshine walk forward and jump
+	FString Script;
+	if (FParse::Value(Cmd, TEXT("pbdscript="), Script, false))
+	{
+		TArray<FString> Steps;
+		Script.ParseIntoArray(Steps, TEXT(";"));
+		for (const FString& Step : Steps)
+		{
+			FString When, What;
+			if (!Step.Split(TEXT(":"), &When, &What) || What.Len() < 2) continue;
+			APBDCat* C = Cats[FMath::Clamp(What[1] - TEXT('0'), 0, 1)];
+			const TCHAR Act = What[0];
+			FTimerHandle H;
+			GetWorldTimerManager().SetTimer(H, FTimerDelegate::CreateLambda([C, Act]
+			{
+				if (Act == TEXT('w')) C->TestWalk = 1000;
+				else if (Act == TEXT('s')) C->TestWalk = 0;
+				else if (Act == TEXT('j')) C->PressJump();
+				else if (Act == TEXT('u')) C->PressUse();
+			}), FCString::Atof(*When), false);
+		}
+	}
+	FString Shot;
+	if (FParse::Value(Cmd, TEXT("pbdshot="), Shot))
+	{
+		FTimerHandle T1, T2, T3;
+		GetWorldTimerManager().SetTimer(T3, FTimerDelegate::CreateLambda([this]
+		{
+			for (APBDCat* C : Cats)
+			{
+				const UObject* B = C->GetCharacterMovement()->GetMovementBaseObject();
+				UE_LOG(LogTemp, Display, TEXT("PBDTRACE %.1f %s pos %.0f,%.0f,%.0f vel %.0f,%.0f mode %d base %s"), GetWorld()->GetTimeSeconds(), *C->CatName(),
+					C->GetActorLocation().X, C->GetActorLocation().Y, C->FeetZ(), C->GetVelocity().X, C->GetVelocity().Y, (int32)C->GetCharacterMovement()->MovementMode, B ? *B->GetName() : TEXT("-"));
+			}
+		}), 0.5f, true);
+		GetWorldTimerManager().SetTimer(T1, FTimerDelegate::CreateLambda([Shot] { FScreenshotRequest::RequestScreenshot(Shot, true, false); }), 8.f, false);
+		GetWorldTimerManager().SetTimer(T2, FTimerDelegate::CreateLambda([this]
+		{
+			for (APBDCat* C : Cats) UE_LOG(LogTemp, Display, TEXT("PBD %s at tile %d,%d feet %.1f"), *C->CatName(), C->Tile().X, C->Tile().Y, C->FeetZ());
+			UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
+		}), 10.f, false);
+	}
+}

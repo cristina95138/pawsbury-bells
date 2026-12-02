@@ -1,0 +1,625 @@
+{
+ "source": "Generated from index.html by tools/export-level.js. Do not edit by hand.",
+ "width": 100,
+ "height": 48,
+ "map": [
+  "####################################################TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+  "#T,,,,,,,,,,#,,,,,,,,,,L#,,,,,,,,,,#,,Q,,Q,,Q,,Q,,Q#TT...T~zzzzzzzzzzzzzzzzTxxxxxxxxxxxxxxxxxxxxxxxT",
+  "#,,,,,,,,,,,#,SS,,SS,,,,#,,,,^^^^^,#,,,,,,,,,,,,,,,#T.....~zzzzzzzzzzzzzzzzTxxxxxxxxxxx&6666xxxxxxxT",
+  "#,,RRRRRR,L,#q,,,,,,,,y,#,L,,^^^^^,#,,,,,,,,,,,,,,,#......~zvzzzzzzzzzzvzzzTxxxx66666xx66666xxxxxxxT",
+  "#,,R,,,,R,,,#qk,j,,,,,,,#,,,,^^^^^,#,g,n,,,,,gg,,,,#......~zzzzzzzzzzzzzzzzTxxxx66666xx66666xxxxxxxT",
+  "#,,R,>>,,,,,#,,,,,,,,,,,#,,,,^^^^^,#,g,,,,,,,,,,n,g#......~zzzzvzzzzzzzzzzzTxxxx66666::66666xxxxxxxT",
+  "#,,R,>>,,,,,+,,,,,W,,,,,Y,,,,,,,,,,Xg,,,,,,,,,,,,,g#......~zzzzzzzzzzzzzzzzTxxxx66666xx66666xxxxxxxT",
+  "#,,R,,,,R,,,#,,,,,,,,,,,#,,,,,,,,,,#g,,,gg,,,,,,,gg#......~zzzzzzzzzzzzzzzzTxxxx66666xx6666&xxxxxxxT",
+  "#,,RRRRRR,,,#,,,,,,,,,,,#,,,,,,,,,,#,,,,,,n,,,,,,,,#......~zzzzzzzzzzzvzzzzTxxxx66666xxxxxxxxxxxxxxT",
+  "#,,,,,,,,,L,#,,,,,,,,,y,#,L,,,FFF,,#,n,,,,,,,,,,,,,N......~zzzzzzzzzzzzzzzzTxxxx&7777x7777xxxx7777xT",
+  "#,,,,,,,,,,,#,,,,,,,SS,,#,,,,,,,,,T#,,,,,,,,,gg,,,,#......~zzzzzzzzzzzzzzzzTxxxx77777x7777xxxx7777xT",
+  "#TT,,,,,,,,,#L,,,,,,,,,,#,,,,,,,,T,#,,gg,,n,,,,,,,,#......~zzzzzzzzzzzzzzvzTxxxx77777x7777----7777xT",
+  "#,,,,,,,,,,T#,,,,,,,,,,,#,,,,,,,,,,#L,,,,,,,,,,,,,L#......~zzzzzz~~~~zzzzzzTxxxx77777x7777xxxx777&xT",
+  "THTHTHTHTHTH#HH,,HHHHHHH###########RRRRRRRRR,,RRRRRR......~zzzzzz~..~zzzzzzTxxxx77777x7777xxxx7777xT",
+  "THHH....HHH.HT.,,.#*....#T*.*.~.*.TT~~~~,,,,,,,,,~~RT.....~zzzzzz~..~zzzzzzTxxxxxxxxxxxxxxxxxx7777xT",
+  "HHHH........H.*,,.#.....#.....~....T~~~~~~~~~~~~~~~R.T....~zzzzzz~~~~zzzzzzTxxxxxxxxxxxxxxxxxx5555xT",
+  "T...........H..,,.#.....o.....~....H~~~~~~~~~~~~~~~R......~zzzzzzzzzzzzzzzzTxxxxxxxxxxxxxxxxxx5555xT",
+  "T.*...W.P*..H..,a.A.....#.....~....T~~~~~~~~~~~~~~~R......~zzzzzzzzzzzzzvzzTxxxxxxxxxxxxxxxxxx5555xT",
+  "H...........H..,,.#....*#.....~....T~~,,,,,,,,,,,,~R......~zzzzzzzzzzzzzzzzT,,,,,xxxxxxxxxxxxx5555xT",
+  "T..L......L.H..,,.#.....#.b...~...*H~~,,,,,,,,,,,,~R......~zzzzzzzzzzzzzzzzT,,,,,x333444x4444x4444xT",
+  "T..,,,,,,,,,,,,,,,#.....#.....~....T~~~~~~~~~~~~~~~RT.....~zzzzzzzzzzzzzzzzT,,,,,x333444x4444x4444xT",
+  "H..,,,,,,,,,,,,,,,#.....#.....~....T~~~~~~~~~~~~~~~R......~zzzzzzzzzzzzzzzzI,,,,,n333444x4444x4444xT",
+  "T...........H.....#.....B.....~..*.H~~~~~~~~~~~~~~~R......~zzzzzvzzzzzzzzzzT,,,,,x333444x4444x4444xT",
+  "T...........H.....C.c...#.....~...*T~~~,,,,,,,,,,,,R......~zzzzzzzzzzzzzzzzT,,,,,x333444x4444x4444xT",
+  "HFFFF...p.p*H.....#.....#.....~....TRRRRRRRRRGRRRRRR......~zzzzzzzzzzzzzzzzT,,,,,xxxxxxxxxxxxxxxxxxT",
+  "T....*nmp.p.H*...L#...*.#.....~....HRRRR,,,,,,,,,,RR....T.~zzzzzzzzzzvzzzzzTxxxxxxxxxxxxxxxxxxxxxxxT",
+  "TT.....*..T.H.....#.*..T#*....~T...TRRRR,,,,,,,,,,RRTT...T~zzzzzzzzzzzzzzzzTTTTTTTTTTTTTTTTTTTTTTTTT",
+  "THTTTHVTTHTTTHTTTHTTTHTTTHTTTHTTTHTRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRTTTTTTTTTTTTTTTTTTTTTTTT",
+  "TTT....................TTT...TTTTTTTTTTTTTTTTTTTTTTTREEEEEEEEEEEEEEEEEEEEEERTTTTTTTTTTTTTTTTTTTTTTTT",
+  "T..............T.........TTT.......................TRJ,,,,,,,,,,,,,,,,,,,,JRTTTTTTTTTTTTTTTTTTTTTTTT",
+  "T..d............T.....T..T.......K.*....MMMM.....T.TR,,hf,,,,,,,,,,,,,,fr,,RTTTTTTTTTTTTTTTTTTTTTTTT",
+  "T.T...............T......T.....*........MMMM......TTR,,,,,,,,,,,,,,,,,,,,,,RTTTTTTTTTTTTTTTTTTTTTTTT",
+  "T........................T..T...........MMMM.......TRJ,,,,,,,,,,,,,,,,,,,,JRTTTTTTTTTTTTTTTTTTTTTTTT",
+  "TT......................TT..............MMMM.......TRxxxxxxxxxxxxxxxxxxxxxxRTTTTTTTTTTTTTTTTTTTTTTTT",
+  "TTTTTTTTTTTTDTTTTTTTTTTTTT....*.........llll.......TRxxxxxxxxxxxxxxxxxxxxxxRTTTTTTTTTTTTTTTTTTTTTTTT",
+  "T........................T..........,,,,..s........TRxxxxxxxxxxxxxxxxxxxxxxRTTTTTTTTTTTTTTTTTTTTTTTT",
+  "T.T...T.........T....d...TT.........,,,,,,s,,,,....TRxxxxxxxxxxxxxxxxxxxxxxRTTTTTTTTTTTTTTTTTTTTTTTT",
+  "T..T......*......T......TT.T......w...,,,,,,,,,w...TR,,,,,,u,,,,,,,,,,,,,,,RTTTTTTTTTTTTTTTTTTTTTTTT",
+  "T.................*......T............,,,,,,,,,....TRxxxxxxxxxxexxxxxxxxxxxRTTTTTTTTTTTTTTTTTTTTTTTT",
+  "T......*.......TTTTTTTTTTT.........................TRxxxxxxxxxxexxxxxxxxxxxRTTTTTTTTTTTTTTTTTTTTTTTT",
+  "TT.............TTTTTTTTTTT..................*......TRJ,,,,,,,,,,,,,,,,,,,,JRTTTTTTTTTTTTTTTTTTTTTTTT",
+  "T.T.........ssiiiiiiiiiiiiiii.................*..T.TR,,,,,u,,,,,,,,,,,,,,,,RTTTTTTTTTTTTTTTTTTTTTTTT",
+  "T.............iiiiiiiiiiiiiii.....................TTR,,,,,,,,,,,,,,,,,,,,,,RTTTTTTTTTTTTTTTTTTTTTTTT",
+  "T...*.........TTTTTTTTTTTT............*............O,,,,,,,,,,,,,,,,,,,,,,,RTTTTTTTTTTTTTTTTTTTTTTTT",
+  "T.......*.....TTTTTTTTTTTT......*...T..............TR,,,,,,,,,,,,,,,,,,,,,,RTTTTTTTTTTTTTTTTTTTTTTTT",
+  "T..........*..TTTTTTTTTTTT...................T.....TR,,,,,,,,,,,,,,,,,,,,,,RTTTTTTTTTTTTTTTTTTTTTTTT",
+  "TT...T...T....TTTTTTTTTTTTT...T...................TTRJ,,,,,,,,,,,,,,,,,,,,JRTTTTTTTTTTTTTTTTTTTTTTTT",
+  "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTRRRRRRRRRRRRRRRRRRRRRRRRTTTTTTTTTTTTTTTTTTTTTTTT"
+ ],
+ "zones": [
+  "0000000000001111111111112222222222226666666666666666bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "0000000000001111111111112222222222226666666666666666bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "0000000000001111111111112222222222226666666666666666bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "0000000000001111111111112222222222226666666666666666bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "0000000000001111111111112222222222226666666666666666bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "0000000000001111111111112222222222226666666666666666bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "0000000000001111111111112222222222226666666666666666bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "0000000000001111111111112222222222226666666666666666bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "0000000000001111111111112222222222226666666666666666bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "0000000000001111111111112222222222226666666666666666bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "0000000000001111111111112222222222226666666666666666bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "0000000000001111111111112222222222226666666666666666bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "0000000000001111111111112222222222226666666666666666bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "3333333333334444444444445555555555557777777777777777bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "3333333333334444444444445555555555557777777777777777bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "3333333333334444444444445555555555557777777777777777bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "3333333333334444444444445555555555557777777777777777bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "3333333333334444444444445555555555557777777777777777bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "3333333333334444444444445555555555557777777777777777bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "3333333333334444444444445555555555557777777777777777bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "3333333333334444444444445555555555557777777777777777bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "3333333333334444444444445555555555557777777777777777bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "3333333333334444444444445555555555557777777777777777bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "3333333333334444444444445555555555557777777777777777bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "3333333333334444444444445555555555557777777777777777bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "3333333333334444444444445555555555557777777777777777bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "3333333333334444444444445555555555557777777777777777bbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccc",
+  "3333333333334444444444445555555555557777777777777777bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "8888888888888888888888888999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "8888888888888888888888888999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "8888888888888888888888888999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "8888888888888888888888888999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "8888888888888888888888888999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "8888888888888888888888888999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "8888888888888888888888888999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "8888888888888888888888888999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "8888888888888888888888888999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "8888888888888888888888888999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "8888888888888888888888888999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "8888888888888888888888888999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "8888888888888888888888888999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "8888888888888888888888888999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "8888888888888888888888888999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "8888888888888888888888888999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "8888888888888888888888888999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "8888888888888888888888888999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "8888888888888888888888888999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "8888888888888888888888888999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ ],
+ "zoneNames": [
+  {
+   "name": "The Bell Tower",
+   "sub": "Stand beneath the bell with all three pieces"
+  },
+  {
+   "name": "Market Square",
+   "sub": "Two levers, one portcullis"
+  },
+  {
+   "name": "Castle Courtyard",
+   "sub": "Too high for one cat alone"
+  },
+  {
+   "name": "Cottage Lane",
+   "sub": "Where every good adventure starts"
+  },
+  {
+   "name": "The Village Green",
+   "sub": "Hold a stone so your partner can pass"
+  },
+  {
+   "name": "Tansy's Garden",
+   "sub": "Small paws and strong shoulders"
+  },
+  {
+   "name": "The Old Keep",
+   "sub": "Stay out of the lantern light"
+  },
+  {
+   "name": "The Flooded Cellar",
+   "sub": "Ride the rafts across"
+  },
+  {
+   "name": "The Whispering Wood",
+   "sub": "Hold the stone, dash through, bounce up"
+  },
+  {
+   "name": "Windmill Hill",
+   "sub": "Run the wheels together"
+  },
+  {
+   "name": "The Clocktower",
+   "sub": "Gears, pits and perfect timing"
+  },
+  {
+   "name": "Frostfall Pond",
+   "sub": "Slippery paws, sliding blocks"
+  },
+  {
+   "name": "Old Town Rooftops",
+   "sub": "Mind the gaps, catch the jackdaw"
+  }
+ ],
+ "surface": {
+  "3": 0.9,
+  "4": 1.35,
+  "5": 1.8,
+  "6": 2.25,
+  "7": 2.7,
+  "^": 0.9,
+  "n": 0.45,
+  "m": 0.9,
+  "p": 1.35,
+  "q": 2.4,
+  "i": 1.8,
+  "l": 1.8,
+  "s": 0.12,
+  "w": 0.1,
+  "u": 0.1,
+  "-": 2.7,
+  ":": 2.25
+ },
+ "block": "#RHTSLWF~+YyjPXQGVMKOEJhrNvI&",
+ "snag": "#RHTSLWPmpqjy+YXQGVMKilOEJhrNvI&",
+ "spawns": [
+  [
+   4,
+   22
+  ],
+  [
+   6,
+   22
+  ]
+ ],
+ "crates": [
+  [
+   21,
+   20
+  ],
+  [
+   27,
+   21
+  ],
+  [
+   28,
+   24
+  ],
+  [
+   56,
+   6
+  ],
+  [
+   61,
+   20
+  ],
+  [
+   70,
+   22
+  ]
+ ],
+ "items": [
+  {
+   "x": 22,
+   "y": 15,
+   "kind": "piece"
+  },
+  {
+   "x": 33,
+   "y": 16,
+   "kind": "piece"
+  },
+  {
+   "x": 30,
+   "y": 2,
+   "kind": "piece"
+  },
+  {
+   "x": 32,
+   "y": 3,
+   "kind": "key"
+  },
+  {
+   "x": 33,
+   "y": 25,
+   "kind": "basket"
+  },
+  {
+   "x": 2,
+   "y": 19,
+   "kind": "fish"
+  },
+  {
+   "x": 9,
+   "y": 24,
+   "kind": "fish"
+  },
+  {
+   "x": 14,
+   "y": 24,
+   "kind": "fish"
+  },
+  {
+   "x": 32,
+   "y": 20,
+   "kind": "fish"
+  },
+  {
+   "x": 26,
+   "y": 25,
+   "kind": "fish"
+  },
+  {
+   "x": 20,
+   "y": 1,
+   "kind": "fish"
+  },
+  {
+   "x": 33,
+   "y": 5,
+   "kind": "fish"
+  },
+  {
+   "x": 26,
+   "y": 11,
+   "kind": "fish"
+  },
+  {
+   "x": 2,
+   "y": 10,
+   "kind": "fish"
+  },
+  {
+   "x": 13,
+   "y": 3,
+   "kind": "fish"
+  },
+  {
+   "x": 50,
+   "y": 3,
+   "kind": "gkey"
+  },
+  {
+   "x": 38,
+   "y": 18,
+   "kind": "gkey"
+  },
+  {
+   "x": 20,
+   "y": 30,
+   "kind": "fish"
+  },
+  {
+   "x": 5,
+   "y": 44,
+   "kind": "fish"
+  },
+  {
+   "x": 49,
+   "y": 44,
+   "kind": "fish"
+  },
+  {
+   "x": 30,
+   "y": 30,
+   "kind": "fish"
+  },
+  {
+   "x": 73,
+   "y": 31,
+   "kind": "fish"
+  },
+  {
+   "x": 70,
+   "y": 45,
+   "kind": "fish"
+  },
+  {
+   "x": 53,
+   "y": 22,
+   "kind": "fish"
+  },
+  {
+   "x": 72,
+   "y": 4,
+   "kind": "fish"
+  },
+  {
+   "x": 66,
+   "y": 14,
+   "kind": "duck"
+  },
+  {
+   "x": 67,
+   "y": 13,
+   "kind": "duck"
+  },
+  {
+   "x": 67,
+   "y": 14,
+   "kind": "duck"
+  }
+ ],
+ "npcs": [
+  {
+   "name": "Barley the Sheepdog",
+   "kind": "dog",
+   "x": 7,
+   "y": 18,
+   "quest": "Find the three bell pieces",
+   "lines": [
+    "Sunshine! Daydream! Thank goodness you two are awake.",
+    "Last night a magpie stole the clapper from the bell of Pawsbury and broke it into three shiny pieces.",
+    "One landed on the Village Green, one in Tansy's garden, and one up in the castle courtyard.",
+    "Bring all three to the bell tower so we can ring it again. Off you go, and stick together!"
+   ]
+  },
+  {
+   "name": "Clover the Goose",
+   "kind": "goose",
+   "x": 13,
+   "y": 16,
+   "quest": "Carry the bunting to the maypole",
+   "lines": [
+    "Honk! Mind the old pressure stones on the Green. A gate stays open only while something heavy sits on its stone.",
+    "Now, a favour. This festival bunting needs to reach the maypole in Cottage Lane, by the well.",
+    "Hold one end each. Too close and it drags in the mud, too far and it snaps, and do not snag it on lamps or trees!"
+   ]
+  },
+  {
+   "name": "Pepper the Squirrel",
+   "kind": "squirrel",
+   "x": 1,
+   "y": 22,
+   "quest": "Win the rooftop race",
+   "lines": [
+    "Psst! You two look quick. Fancy a race?",
+    "Along the fence rail, onto the rain barrel, up the woodshed, over the cottage rooftops, then back down to the lane.",
+    "Touch every ring in order. First cat home wins a prize!"
+   ]
+  },
+  {
+   "name": "Bertram the Miller",
+   "kind": "badger",
+   "x": 18,
+   "y": 4,
+   "quest": "Reach the granary loft",
+   "lines": [
+    "Good day! My granary loft is up there, and the old hoist still works if you put your backs into it.",
+    "One of you stands on the platform. The other works the crank: press when the needle swings through the green!",
+    "At the top, jump across before it sinks back down. I left a little something up there for you."
+   ]
+  },
+  {
+   "name": "Tansy the Gardener",
+   "kind": "rabbit",
+   "x": 27,
+   "y": 15,
+   "quest": "",
+   "lines": [
+    "Oh, hello! Did you come through the cat-flap? Sunshine is just the right size for it.",
+    "Daydream, my old crates are far too heavy for little Sunshine, but you can shove them about.",
+    "Push a crate into the brook and it makes a lovely bridge. I saw something shiny glinting on the far bank.",
+    "Mother Pip's egg basket blew over there too. And if a crate gets stuck in a corner, press R."
+   ]
+  },
+  {
+   "name": "Mother Pip",
+   "kind": "hen",
+   "x": 16,
+   "y": 7,
+   "quest": "Return Mother Pip's basket",
+   "lines": [
+    "Oh, cluck. The wind snatched my egg basket clean off my stall!",
+    "It blew over the wall into Tansy's garden, right across the brook. Bring it back and I'll bake you something nice."
+   ]
+  },
+  {
+   "name": "Magnolia the Magpie",
+   "kind": "magpie",
+   "x": 45,
+   "y": 26,
+   "quest": "",
+   "lines": [
+    "Oh! Oh dear. You found my nest. And you rang the bell anyway, I heard it all the way down here.",
+    "I only took the clapper because it was SO shiny. Then a thimble, a spoon, three buttons, Mother Pip's best brooch...",
+    "I suppose I could give everything back. If... if you two would visit sometimes? It gets lonely in a cellar.",
+    "You will? Then let me make it up to you. Tonight is the Moonlight Festival, but nobody can light it.",
+    "The Moon Lantern is stuck at the top of the old windmill, past the Whispering Wood. Will you fetch it?",
+    "I have opened the south gate in Cottage Lane for you. Bring the lantern to the beacon on the hilltop!"
+   ]
+  },
+  {
+   "name": "Juniper the Fox",
+   "kind": "fox",
+   "x": 9,
+   "y": 29,
+   "quest": "Light the Moon Lantern",
+   "lines": [
+    "Evening, cats. Off to the windmill? Then you need to get through my hedge.",
+    "Step on a timer stone and the hedge gate opens, but only while someone stands on it, and for a moment after.",
+    "One of you holds the stone, the other dashes through. There is another stone on the far side to bring the first one across.",
+    "Past the hedge, the mossy rocks are too high to climb. Use the old seesaw: one of you jumps on one end, and up goes the other!"
+   ]
+  },
+  {
+   "name": "Rowan the Hare",
+   "kind": "hare",
+   "x": 37,
+   "y": 40,
+   "quest": "",
+   "lines": [
+    "You made it to Windmill Hill! The sails have been stuck for weeks, with the Moon Lantern locked up inside.",
+    "Those two treadwheels drive the mill, but they only work if both turn at once. One of you on each, and run!",
+    "Jump to hop off a wheel. When the sails turn, the lantern swings out onto the gallery up top."
+   ]
+  },
+  {
+   "name": "Mama Duck",
+   "kind": "mamaduck",
+   "x": 54,
+   "y": 9,
+   "quest": "Bring the ducklings home",
+   "lines": [
+    "Quack! Oh, cats, please help! The pond froze overnight, and my three ducklings are stuck on the little island.",
+    "First you will need to cross the channel. Push that ice block into it to make a bridge.",
+    "Out on the ice, everything slides, you two included! An ice block keeps going until it hits something.",
+    "If one of you stands in its path, it will stop right there. Slide a block into the water by the island and you can walk across.",
+    "Each of you can carry one duckling at a time. Please bring them back to me!"
+   ]
+  },
+  {
+   "name": "Tock the Tortoise",
+   "kind": "tortoise",
+   "x": 56,
+   "y": 44,
+   "quest": "Restart the clock",
+   "lines": [
+    "Tick... tock... oh, visitors! The great clock struck thirteen and stopped dead. Until it runs again, morning will never come.",
+    "Run on the gear treadle and the drawbridge lowers over the chasm. Stop running and up it goes, so one of you runs while the other crosses.",
+    "Past that, brass platforms swing over the gears. Step on, ride, step off. And mind your paws!",
+    "Up top are two cranks for the clock's hands. Each crank only grips while someone stands on the brass clutch stone by the OTHER crank.",
+    "Set it to six o clock: the short hour hand on 6 and the long minute hand straight up on 12. Then the sun can rise!"
+   ]
+  },
+  {
+   "name": "Brother Thistle",
+   "kind": "owl",
+   "x": 13,
+   "y": 8,
+   "quest": "Open the bell tower door",
+   "lines": [
+    "Hoo! The bell tower is just through this door, but it is locked tight.",
+    "The key fell in the castle courtyard. Its portcullis rises only when BOTH levers here are pulled at the same moment.",
+    "Stand by a lever each and pull together. Then mind the stone ledges inside. They are far too high for one cat alone."
+   ]
+  },
+  {
+   "name": "Bramble the Hedgehog",
+   "kind": "hedgehog",
+   "x": 27,
+   "y": 9,
+   "quest": "",
+   "lines": [
+    "Snuffle... visitors in the courtyard? How nice.",
+    "Those ledges? Hop onto your friend's back first, then jump again. Up you go!",
+    "Whoever is on top can reach down and pull the other one up, too. Teamwork!"
+   ]
+  }
+ ],
+ "cats": [
+  {
+   "name": "Sunshine",
+   "body": "#9a9ca6",
+   "dark": "#5f616b",
+   "light": "#e4e5ea",
+   "scarf": "#4f9d69"
+  },
+  {
+   "name": "Daydream",
+   "body": "#45464d",
+   "dark": "#3d3e44",
+   "light": "#53545b",
+   "scarf": "#c8423b"
+  }
+ ],
+ "plateColours": {
+  "a": "#f2c14e",
+  "b": "#5fc6c9",
+  "c": "#e98bb5",
+  "d": "#b49bf0"
+ },
+ "labels": [
+  {
+   "x": 88,
+   "y": 16.5,
+   "name": "Old Town Rooftops"
+  },
+  {
+   "x": 63,
+   "y": 8.5,
+   "name": "Frostfall Pond"
+  },
+  {
+   "x": 63.5,
+   "y": 43.5,
+   "name": "Clocktower"
+  },
+  {
+   "x": 12,
+   "y": 31.5,
+   "name": "Whispering Wood"
+  },
+  {
+   "x": 36,
+   "y": 43,
+   "name": "Windmill Hill"
+  },
+  {
+   "x": 6,
+   "y": 9.6,
+   "name": "Bell Tower"
+  },
+  {
+   "x": 18,
+   "y": 9.4,
+   "name": "Market Square"
+  },
+  {
+   "x": 29.5,
+   "y": 7.4,
+   "name": "Castle Courtyard"
+  },
+  {
+   "x": 6,
+   "y": 17,
+   "name": "Cottage Lane"
+  },
+  {
+   "x": 18.3,
+   "y": 15.3,
+   "name": "Village Green"
+  },
+  {
+   "x": 27.5,
+   "y": 24.6,
+   "name": "Tansy's Garden"
+  },
+  {
+   "x": 43,
+   "y": 8.2,
+   "name": "Old Keep"
+  },
+  {
+   "x": 43,
+   "y": 21.5,
+   "name": "Flooded Cellar"
+  }
+ ],
+ "physics": {
+  "G": 12.5,
+  "JUMP_V": 3.7,
+  "STEP": 0.21,
+  "LEDGE_H": 0.9,
+  "FENCE_H": 0.45,
+  "CRATE_H": 0.84,
+  "WALL_H": 1.4,
+  "BACK_REACH": 1,
+  "PIT_H": -10
+ }
+}
