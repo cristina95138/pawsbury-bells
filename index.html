@@ -49,34 +49,35 @@ addEventListener('resize', fit);
 // M  windmill   l windmill gallery   w treadwheel   K hilltop beacon
 // O  clocktower door (opens in chapter 4)   E clock wall   J wall gear   x pit of gears
 // e  drawbridge (down while a gear treadle u turns)   h hour crank   r minute crank   f brass clutch stone
+// N  gate to Frostfall Pond (opens in chapter 5)   z ice (slippery; blocks slide until they hit something)   v snowy boulder
 const MAP = [
   '####################################################TTTTTTTTTTTTTTTTTTTTTTTT',
-  '#T,,,,,,,,,,#,,,,,,,,,,L#,,,,,,,,,,#,,Q,,Q,,Q,,Q,,Q#TTTTTTTTTTTTTTTTTTTTTTTT',
-  '#,,,,,,,,,,,#,SS,,SS,,,,#,,,,^^^^^,#,,,,,,,,,,,,,,,#TTTTTTTTTTTTTTTTTTTTTTTT',
-  '#,,RRRRRR,L,#q,,,,,,,,y,#,L,,^^^^^,#,,,,,,,,,,,,,,,#TTTTTTTTTTTTTTTTTTTTTTTT',
-  '#,,R,,,,R,,,#qk,j,,,,,,,#,,,,^^^^^,#,g,n,,,,,gg,,,,#TTTTTTTTTTTTTTTTTTTTTTTT',
-  '#,,R,>>,,,,,#,,,,,,,,,,,#,,,,^^^^^,#,g,,,,,,,,,,n,g#TTTTTTTTTTTTTTTTTTTTTTTT',
-  '#,,R,>>,,,,,+,,,,,W,,,,,Y,,,,,,,,,,Xg,,,,,,,,,,,,,g#TTTTTTTTTTTTTTTTTTTTTTTT',
-  '#,,R,,,,R,,,#,,,,,,,,,,,#,,,,,,,,,,#g,,,gg,,,,,,,gg#TTTTTTTTTTTTTTTTTTTTTTTT',
-  '#,,RRRRRR,,,#,,,,,,,,,,,#,,,,,,,,,,#,,,,,,n,,,,,,,,#TTTTTTTTTTTTTTTTTTTTTTTT',
-  '#,,,,,,,,,L,#,,,,,,,,,y,#,L,,,FFF,,#,n,,,,,,,,,,,,,#TTTTTTTTTTTTTTTTTTTTTTTT',
-  '#,,,,,,,,,,,#,,,,,,,SS,,#,,,,,,,,,T#,,,,,,,,,gg,,,,#TTTTTTTTTTTTTTTTTTTTTTTT',
-  '#TT,,,,,,,,,#L,,,,,,,,,,#,,,,,,,,T,#,,gg,,n,,,,,,,,#TTTTTTTTTTTTTTTTTTTTTTTT',
-  '#,,,,,,,,,,T#,,,,,,,,,,,#,,,,,,,,,,#L,,,,,,,,,,,,,L#TTTTTTTTTTTTTTTTTTTTTTTT',
-  'THTHTHTHTHTH#HH,,HHHHHHH###########RRRRRRRRR,,RRRRRRTTTTTTTTTTTTTTTTTTTTTTTT',
-  'THHH....HHH.HT.,,.#*....#T*.*.~.*.TT~~~~,,,,,,,,,~~RTTTTTTTTTTTTTTTTTTTTTTTT',
-  'HHHH........H.*,,.#.....#.....~....T~~~~~~~~~~~~~~~RTTTTTTTTTTTTTTTTTTTTTTTT',
-  'T...........H..,,.#.....o.....~....H~~~~~~~~~~~~~~~RTTTTTTTTTTTTTTTTTTTTTTTT',
-  'T.*...W.P*..H..,a.A.....#.....~....T~~~~~~~~~~~~~~~RTTTTTTTTTTTTTTTTTTTTTTTT',
-  'H...........H..,,.#....*#.....~....T~~,,,,,,,,,,,,~RTTTTTTTTTTTTTTTTTTTTTTTT',
-  'T..L......L.H..,,.#.....#.b...~...*H~~,,,,,,,,,,,,~RTTTTTTTTTTTTTTTTTTTTTTTT',
-  'T..,,,,,,,,,,,,,,,#.....#.....~....T~~~~~~~~~~~~~~~RTTTTTTTTTTTTTTTTTTTTTTTT',
-  'H..,,,,,,,,,,,,,,,#.....#.....~....T~~~~~~~~~~~~~~~RTTTTTTTTTTTTTTTTTTTTTTTT',
-  'T...........H.....#.....B.....~..*.H~~~~~~~~~~~~~~~RTTTTTTTTTTTTTTTTTTTTTTTT',
-  'T...........H.....C.c...#.....~...*T~~~,,,,,,,,,,,,RTTTTTTTTTTTTTTTTTTTTTTTT',
-  'HFFFF...p.p*H.....#.....#.....~....TRRRRRRRRRGRRRRRRTTTTTTTTTTTTTTTTTTTTTTTT',
-  'T....*nmp.p.H*...L#...*.#.....~....HRRRR,,,,,,,,,,RRTTTTTTTTTTTTTTTTTTTTTTTT',
-  'TT.....*..T.H.....#.*..T#*....~T...TRRRR,,,,,,,,,,RRTTTTTTTTTTTTTTTTTTTTTTTT',
+  '#T,,,,,,,,,,#,,,,,,,,,,L#,,,,,,,,,,#,,Q,,Q,,Q,,Q,,Q#TT...T~zzzzzzzzzzzzzzzzT',
+  '#,,,,,,,,,,,#,SS,,SS,,,,#,,,,^^^^^,#,,,,,,,,,,,,,,,#T.....~zzzzzzzzzzzzzzzzT',
+  '#,,RRRRRR,L,#q,,,,,,,,y,#,L,,^^^^^,#,,,,,,,,,,,,,,,#......~zvzzzzzzzzzzvzzzT',
+  '#,,R,,,,R,,,#qk,j,,,,,,,#,,,,^^^^^,#,g,n,,,,,gg,,,,#......~zzzzzzzzzzzzzzzzT',
+  '#,,R,>>,,,,,#,,,,,,,,,,,#,,,,^^^^^,#,g,,,,,,,,,,n,g#......~zzzzvzzzzzzzzzzzT',
+  '#,,R,>>,,,,,+,,,,,W,,,,,Y,,,,,,,,,,Xg,,,,,,,,,,,,,g#......~zzzzzzzzzzzzzzzzT',
+  '#,,R,,,,R,,,#,,,,,,,,,,,#,,,,,,,,,,#g,,,gg,,,,,,,gg#......~zzzzzzzzzzzzzzzzT',
+  '#,,RRRRRR,,,#,,,,,,,,,,,#,,,,,,,,,,#,,,,,,n,,,,,,,,#......~zzzzzzzzzzzvzzzzT',
+  '#,,,,,,,,,L,#,,,,,,,,,y,#,L,,,FFF,,#,n,,,,,,,,,,,,,N......~zzzzzzzzzzzzzzzzT',
+  '#,,,,,,,,,,,#,,,,,,,SS,,#,,,,,,,,,T#,,,,,,,,,gg,,,,#......~zzzzzzzzzzzzzzzzT',
+  '#TT,,,,,,,,,#L,,,,,,,,,,#,,,,,,,,T,#,,gg,,n,,,,,,,,#......~zzzzzzzzzzzzzzvzT',
+  '#,,,,,,,,,,T#,,,,,,,,,,,#,,,,,,,,,,#L,,,,,,,,,,,,,L#......~zzzzzz~~~~zzzzzzT',
+  'THTHTHTHTHTH#HH,,HHHHHHH###########RRRRRRRRR,,RRRRRR......~zzzzzz~..~zzzzzzT',
+  'THHH....HHH.HT.,,.#*....#T*.*.~.*.TT~~~~,,,,,,,,,~~RT.....~zzzzzz~..~zzzzzzT',
+  'HHHH........H.*,,.#.....#.....~....T~~~~~~~~~~~~~~~R.T....~zzzzzz~~~~zzzzzzT',
+  'T...........H..,,.#.....o.....~....H~~~~~~~~~~~~~~~R......~zzzzzzzzzzzzzzzzT',
+  'T.*...W.P*..H..,a.A.....#.....~....T~~~~~~~~~~~~~~~R......~zzzzzzzzzzzzzvzzT',
+  'H...........H..,,.#....*#.....~....T~~,,,,,,,,,,,,~R......~zzzzzzzzzzzzzzzzT',
+  'T..L......L.H..,,.#.....#.b...~...*H~~,,,,,,,,,,,,~R......~zzzzzzzzzzzzzzzzT',
+  'T..,,,,,,,,,,,,,,,#.....#.....~....T~~~~~~~~~~~~~~~RT.....~zzzzzzzzzzzzzzzzT',
+  'H..,,,,,,,,,,,,,,,#.....#.....~....T~~~~~~~~~~~~~~~R......~zzzzzzzzzzzzzzzzT',
+  'T...........H.....#.....B.....~..*.H~~~~~~~~~~~~~~~R......~zzzzzvzzzzzzzzzzT',
+  'T...........H.....C.c...#.....~...*T~~~,,,,,,,,,,,,R......~zzzzzzzzzzzzzzzzT',
+  'HFFFF...p.p*H.....#.....#.....~....TRRRRRRRRRGRRRRRR......~zzzzzzzzzzzzzzzzT',
+  'T....*nmp.p.H*...L#...*.#.....~....HRRRR,,,,,,,,,,RR....T.~zzzzzzzzzzvzzzzzT',
+  'TT.....*..T.H.....#.*..T#*....~T...TRRRR,,,,,,,,,,RRTT...T~zzzzzzzzzzzzzzzzT',
   'THTTTHVTTHTTTHTTTHTTTHTTTHTTTHTTTHTRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR',
   'TTT....................TTT...TTTTTTTTTTTTTTTTTTTTTTTREEEEEEEEEEEEEEEEEEEEEER',
   'T..............T.........TTT.......................TRJ,,,,,,,,,,,,,,,,,,,,JR',
@@ -100,7 +101,7 @@ const MAP = [
   'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTRRRRRRRRRRRRRRRRRRRRRRRR',
 ];
 const SPAWNS = [[4, 22], [6, 22]];
-const CRATES = [[21, 20], [27, 21], [28, 24]];
+const CRATES = [[21, 20], [27, 21], [28, 24], [56, 6], [61, 20], [70, 22]]; // the last three are ice blocks at Frostfall Pond
 const ITEMS = [
   [22, 15, 'piece'], [33, 16, 'piece'], [30, 2, 'piece'],
   [32, 3, 'key'], [33, 25, 'basket'],
@@ -109,6 +110,7 @@ const ITEMS = [
   [50, 3, 'gkey'], [38, 18, 'gkey'],
   [20, 30, 'fish'], [5, 44, 'fish'], [49, 44, 'fish'], [30, 30, 'fish'],
   [73, 31, 'fish'], [70, 45, 'fish'],
+  [53, 22, 'fish'], [72, 4, 'fish'], [66, 14, 'duck'], [67, 13, 'duck'], [67, 14, 'duck'],
 ];
 // night chapter: rafts shuttling over the flooded cellar, and the night watch's patrol routes
 // the last two are brass platforms swinging over the clocktower's pit of gears
@@ -128,8 +130,10 @@ const TOWER_DOOR = [51, 43], PIT_H = -10, BRIDGE_RISE = 1.0, BRIDGE_FALL = 1.6;
 const HOUR_CRANK = [55, 30], MIN_CRANK = [72, 30], HOUR_CLUTCH = [71, 30], MIN_CLUTCH = [56, 30];
 const CLOCK_START = [0, 3], CLOCK_GOAL = [6, 0]; // steps of 30 degrees: hour hand at 12 and minute hand at 3; goal six o'clock
 const CLOCK_SAFE = [[63, 42], [63, 37], [63, 31]]; // where a cat lands after falling into the gears
+// chapter 5: Frostfall Pond
+const POND_GATE = [51, 9], DUCKS_TOTAL = 3, ICE_GRIP = 1.7;
 const KEEP_GATE = [35, 6], CELLAR_SPAWN = [[44, 14], [45, 14]], KEEP_SPAWN = [[36, 6], [36, 7]];
-const FISH_TOTAL = 19; // sixteen treats to find, plus Mother Pip's pie and two challenge prizes
+const FISH_TOTAL = 21; // eighteen treats to find, plus Mother Pip's pie and two challenge prizes
 // rooftop race: rings to touch in order, and where each cat lines up
 const RACE_RINGS = [[3, 24], [6, 25], [7, 25], [8, 24], [10, 24], [9, 22]];
 const RACE_START = [[2, 23], [3, 22]];
@@ -218,6 +222,17 @@ const NPCS = [
       'Jump to hop off a wheel. When the sails turn, the lantern swings out onto the gallery up top.',
     ] },
   ] },
+  { name: 'Mama Duck', kind: 'mamaduck', x: 54, y: 9, quest: 'Bring the ducklings home', talk: [
+    { when: s => s.duckJust && s.ducks >= DUCKS_TOTAL, lines: ['All three of my babies, home safe! Oh, thank you, thank you, you wonderful cats!'] },
+    { when: s => s.duckJust, lines: ['Quack! One of my little ones, safe and sound. Thank you! The others are still out on the island.'] },
+    { when: ALWAYS, lines: [
+      'Quack! Oh, cats, please help! The pond froze overnight, and my three ducklings are stuck on the little island.',
+      'First you will need to cross the channel. Push that ice block into it to make a bridge.',
+      'Out on the ice, everything slides, you two included! An ice block keeps going until it hits something.',
+      'If one of you stands in its path, it will stop right there. Slide a block into the water by the island and you can walk across.',
+      'Each of you can carry one duckling at a time. Please bring them back to me!',
+    ] },
+  ] },
   { name: 'Tock the Tortoise', kind: 'tortoise', x: 56, y: 44, quest: 'Restart the clock', talk: [
     { when: ALWAYS, lines: [
       'Tick... tock... oh, visitors! The great clock struck thirteen and stopped dead. Until it runs again, morning will never come.',
@@ -260,8 +275,9 @@ const ZONES = [
   { name: 'The Whispering Wood', sub: 'Hold the stone, dash through, bounce up' },
   { name: 'Windmill Hill', sub: 'Run the wheels together' },
   { name: 'The Clocktower', sub: 'Gears, pits and perfect timing' },
+  { name: 'Frostfall Pond', sub: 'Slippery paws, sliding blocks' },
 ];
-const zoneOf = (x, y) => x > 51.5 && y > 27.5 ? 10 : y > 27.5 ? (x < 25 ? 8 : 9) : x > 35.5 ? (y < 12.5 ? 6 : 7) : (y < 12.5 ? 0 : 3) + (x < 11.5 ? 0 : x < 23.5 ? 1 : 2);
+const zoneOf = (x, y) => x > 51.5 && y > 27.5 ? 10 : x > 51.5 ? 11 : y > 27.5 ? (x < 25 ? 8 : 9) : x > 35.5 ? (y < 12.5 ? 6 : 7) : (y < 12.5 ? 0 : 3) + (x < 11.5 ? 0 : x < 23.5 ? 1 : 2);
 
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const KEYS = [
@@ -280,8 +296,8 @@ const CAT_COL = [
   { name: 'Daydream', body: '#45464d', dark: '#3d3e44', light: '#53545b', scarf: '#c8423b' },
 ];
 const PLATE_COL = { a: '#f2c14e', b: '#5fc6c9', c: '#e98bb5', d: '#b49bf0' };
-const CARRY = [null, 'key', 'basket', 'gkey', 'lantern'];
-const KINDS = ['piece', 'key', 'fish', 'basket', 'gkey', 'lantern'];
+const CARRY = [null, 'key', 'basket', 'gkey', 'lantern', 'duck'];
+const KINDS = ['piece', 'key', 'fish', 'basket', 'gkey', 'lantern', 'duck'];
 
 let state = 'title';
 let grid = null, crates = [], items = [], cats = [], levers = [], gateAnim = {}, gateOpen = {}, particles = [], dialog = null;
@@ -295,6 +311,8 @@ let night = 0, nightStart = -1, cine = null, lockT = [-99, -99], caughtT = 0, ra
 let ch3 = 0, timerT = 0, millP = 0, millDone = 0, festival = null, seesawKick = [];
 // chapter 4: started, festival finished, drawbridge (0 up to 1 down), clock hands in 30-degree steps, and dawn
 let ch4 = 0, festDone = 0, bridgeExt = 0, clockH = CLOCK_START[0], clockM = CLOCK_START[1], dawn = null;
+// chapter 5: started, and how many ducklings are back with Mama Duck
+let ch5 = 0, ducksHome = 0;
 let prevPlate = {}, endT = 0, simTime = 0, playT = 0;
 const zoneView = [{ z: -1, t: 0 }, { z: -1, t: 0 }];
 const keyDown = new Set();
@@ -498,8 +516,8 @@ const SURFACE = { '^': LEDGE_H, n: 0.45, m: 0.9, p: 1.35, q: LOFT_H, i: 1.8, l: 
 const tileH = (x, y) => { const ch = tileAt(x, y); return ch === 'k' ? hoist.h : SURFACE[ch] || 0; };
 const isGate = ch => ch >= 'A' && ch <= 'D';
 const isPlate = ch => ch >= 'a' && ch <= 'd';
-const BLOCK = new Set('#RHTSLWF~+YyjPXQGVMKOEJhr');
-const SNAG = new Set('#RHTSLWPmpqjy+YXQGVMKilOEJhr');
+const BLOCK = new Set('#RHTSLWF~+YyjPXQGVMKOEJhrNv');
+const SNAG = new Set('#RHTSLWPmpqjy+YXQGVMKilOEJhrNv');
 const SIGHT_BLOCK = new Set('#RHTSLWXQGn');
 const dist2 = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 function circleHitsTile(x, z, r, tx, tz) {
@@ -612,6 +630,7 @@ function loadWorld() {
   night = 0; nightStart = -1; cine = null; lockT = [-99, -99]; caughtT = 0; raftLast = null;
   ch3 = 0; timerT = 0; millP = 0; millDone = 0; festival = null; seesawKick = [];
   ch4 = 0; festDone = 0; bridgeExt = 0; clockH = CLOCK_START[0]; clockM = CLOCK_START[1]; dawn = null;
+  ch5 = 0; ducksHome = 0;
   dialog = null; transition = null; simTime = 0; playT = 0;
   zoneView.forEach(z => { z.z = -1; z.t = 0; });
   camInit[0] = camInit[1] = true; camYaw[0] = camYaw[1] = 0;
@@ -646,10 +665,10 @@ function saveGame() {
   const s = {
     v: 1, at: Date.now(), zone: ZONES[zoneOf((cats[0].px + cats[1].px) / 2, (cats[0].pz + cats[1].pz) / 2)].name,
     m, p: pieces, f: fish, q: quest.basket, tk: [...talked], qs: [...quests], ch: chDone, ld: levers.done ? 1 : 0,
-    n: night >= 1 ? 1 : 0, ns: night >= 1 ? +(simTime - nightStart).toFixed(1) : 0,
+    n: night >= 1 || nightStart >= 0 ? 1 : 0, ns: nightStart >= 0 ? +(simTime - nightStart).toFixed(1) : 0,
     c: cats.map(c => [+c.px.toFixed(2), +c.pz.toFixed(2), +c.ang.toFixed(2), c.carry]),
     k: crates.map(k => { const [hx, hy] = k.home || crateHome(k); return [k.x, k.y, hx, hy]; }),
-    i: items.map(it => [it.x, it.y, it.kind]), yaw: [...camYaw], cam: [...camPitch, ...camDist], c3: [ch3, millDone], c4: [ch4, festDone, clockH, clockM],
+    i: items.map(it => [it.x, it.y, it.kind]), yaw: [...camYaw], cam: [...camPitch, ...camDist], c3: [ch3, millDone], c4: [ch4, festDone, clockH, clockM, dawn ? 1 : 0], c5: [ch5, ducksHome],
   };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); savedFlash = 1.6; } catch (e) {}
 }
@@ -658,14 +677,15 @@ function loadSave() {
   if (!s) return false;
   try {
     const ok = (x, y) => Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < W && y < H;
-    for (const [x, y, ch] of s.m || []) if (ok(x, y) && ({ '~': '_', Y: 'Z', '+': '/', X: ',', G: 'U', V: ',', O: ',' })[MAP[y][x]] === ch) grid[y][x] = ch;
+    for (const [x, y, ch] of s.m || []) if (ok(x, y) && ({ '~': '_', Y: 'Z', '+': '/', X: ',', G: 'U', V: ',', O: ',', N: ',' })[MAP[y][x]] === ch) grid[y][x] = ch;
     pieces = clamp(s.p | 0, 0, 3); fish = clamp(s.f | 0, 0, FISH_TOTAL); quest.basket = s.q ? 1 : 0;
     talked = new Set((s.tk || []).filter(i => NPCS[i])); quests = new Set((s.qs || []).filter(q => typeof q === 'string'));
     chDone = { race: s.ch && s.ch.race ? 1 : 0, rope: s.ch && s.ch.rope ? 1 : 0, loft: s.ch && s.ch.loft ? 1 : 0 };
     levers.done = !!s.ld; levers.forEach(l => { l.pull = levers.done ? LEVER_WINDOW : 0; });
     if (s.n) { night = 1; nightStart = simTime - (+s.ns || 0); }
     if (Array.isArray(s.c3)) { ch3 = s.c3[0] ? 1 : 0; millDone = s.c3[1] ? 1 : 0; millP = millDone; }
-    if (Array.isArray(s.c4)) { ch4 = s.c4[0] ? 1 : 0; festDone = s.c4[1] ? 1 : 0; clockH = clamp(s.c4[2] | 0, 0, 11); clockM = clamp(s.c4[3] | 0, 0, 11); }
+    if (Array.isArray(s.c4)) { ch4 = s.c4[0] ? 1 : 0; festDone = s.c4[1] ? 1 : 0; clockH = clamp(s.c4[2] | 0, 0, 11); clockM = clamp(s.c4[3] | 0, 0, 11); if (s.c4[4]) { dawn = { t: 8 }; night = 0; } }
+    if (Array.isArray(s.c5)) { ch5 = s.c5[0] ? 1 : 0; ducksHome = clamp(s.c5[1] | 0, 0, DUCKS_TOTAL); }
     if (Array.isArray(s.k)) crates = s.k.filter(a => ok(a[0], a[1]) && ok(a[2], a[3])).map(([x, y, hx, hy]) => ({ x, y, fx: x, fy: y, t: 1, sink: false, home: [hx, hy] }));
     if (Array.isArray(s.i)) items = s.i.filter(a => ok(a[0], a[1]) && KINDS.includes(a[2])).map(([x, y, kind]) => ({ x, y, kind }));
     (s.c || []).slice(0, 2).forEach(([px, pz, ang, carry], i) => {
@@ -687,7 +707,7 @@ function saveSummary() {
   if (!s) return null;
   const mins = Math.round((Date.now() - s.at) / 60000);
   const when = mins < 1 ? 'just now' : mins < 60 ? `${mins} min ago` : mins < 1440 ? `${Math.round(mins / 60)} h ago` : `${Math.round(mins / 1440)} days ago`;
-  return `Saved: ${s.zone} · ${s.p}/3 bell pieces · ${s.f}/${FISH_TOTAL} fish · ${s.c4 && s.c4[0] ? 'chapter 4' : s.c3 && s.c3[0] ? 'chapter 3' : s.n ? 'night' : 'day'} · ${when}`;
+  return `Saved: ${s.zone} · ${s.p}/3 bell pieces · ${s.f}/${FISH_TOTAL} fish · ${s.c5 && s.c5[0] ? 'chapter 5' : s.c4 && s.c4[0] ? 'chapter 4' : s.c3 && s.c3[0] ? 'chapter 3' : s.n ? 'night' : 'day'} · ${when}`;
 }
 addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
 addEventListener('pagehide', saveGame);
@@ -712,8 +732,10 @@ function stepCat(c, inp, dt) {
     if (!c.toldHop) { c.toldHop = true; toast(tileAt(wx, wz) === 'u' ? 'Run to lower the drawbridge. Jump to hop off.' : 'Run to turn the wheel. Jump to hop off.'); }
     inp = NO_MOVE; c.vx = c.vz = 0;
   }
-  c.vx += (inp.mx * sp - c.vx) * Math.min(1, dt * 12);
-  c.vz += (inp.mz * sp - c.vz) * Math.min(1, dt * 12);
+  // on ice the cats keep their momentum: speeding up, turning and stopping all take a while
+  const grip = tileAt(Math.round(c.px), Math.round(c.pz)) === 'z' && c.h < 0.2 ? ICE_GRIP : 12;
+  c.vx += (inp.mx * sp - c.vx) * Math.min(1, dt * grip);
+  c.vz += (inp.mz * sp - c.vz) * Math.min(1, dt * grip);
   let hx = hitAt(c, c.px + c.vx * dt, c.pz);
   if (hx && Math.abs(inp.mx) > 0.3 && Math.abs(inp.mz) < 0.5 && cornerAssist(c, 'x', Math.sign(c.vx || inp.mx), dt)) hx = hitAt(c, c.px + c.vx * dt, c.pz);
   if (!hx) c.px += c.vx * dt; else { onBlock(c, hx, inp, dt); c.vx = 0; }
@@ -783,7 +805,19 @@ function pushCrate(k, dx, dz) {
     crates.some(q => q !== k && q.x === bx && q.y === by) || items.some(it => it.x === bx && it.y === by);
   if (blocked) { sfx('bump'); return; }
   k.fx = k.x; k.fy = k.y; k.x = bx; k.y = by; k.t = 0; k.sink = bch === '~';
+  k.slide = bch === 'z' ? [dx, dz] : null;
   sfx('push');
+}
+// a block on ice keeps going in the same direction until a cat, a crate, a boulder or the shore stops it
+function slideOn(k) {
+  if (!k.slide || k.sink) return;
+  const [dx, dz] = k.slide, bx = k.x + dx, by = k.y + dz, bch = tileAt(bx, by);
+  const free = bch === '~' || bch === 'z' || (!BLOCK.has(bch) && !'o^F'.includes(bch) && !npcAt(bx, by));
+  const blocked = !free || cats.some(c => circleHitsTile(c.px, c.pz, c.r, bx, by)) ||
+    crates.some(q => q !== k && q.x === bx && q.y === by) || items.some(it => it.x === bx && it.y === by);
+  if (blocked) { k.slide = null; sfx('bump'); return; }
+  k.fx = k.x; k.fy = k.y; k.x = bx; k.y = by; k.t = 0; k.sink = bch === '~';
+  if (bch !== 'z') k.slide = null;
 }
 function pickUp(c, i) {
   const it = items[i], name = CAT_COL[c.id].name, h = tileH(it.x, it.y);
@@ -796,7 +830,7 @@ function pickUp(c, i) {
     toast(`A fish treat! (${fish}/${FISH_TOTAL})`);
   } else if (!c.carry) {
     items.splice(i, 1); c.carry = it.kind; sfx('key'); burst(it.x, it.y, '#ffe9a0', 12, h + 0.5);
-    toast({ key: `${name} picked up the tower key!`, gkey: `${name} found a giant golden key!`, lantern: `${name} has the Moon Lantern! Carry it to the hilltop beacon, together.`, basket: `${name} found Mother Pip's basket! Bring it back to the market.` }[it.kind]);
+    toast({ key: `${name} picked up the tower key!`, gkey: `${name} found a giant golden key!`, lantern: `${name} has the Moon Lantern! Carry it to the hilltop beacon, together.`, basket: `${name} found Mother Pip's basket! Bring it back to the market.`, duck: `${name} scoops up a duckling. Back to Mama Duck!` }[it.kind]);
   } else if (c.carry !== it.kind && !c.toldFull) { c.toldFull = true; toast(`${name}'s paws are full. Use or hand in what you're carrying first.`); }
 }
 
@@ -836,6 +870,12 @@ function interact(id) {
 function openDialog(ni, c) {
   const n = NPCS[ni];
   let just = false;
+  let duckJust = false;
+  if (n.kind === 'mamaduck' && cats.some(q => q.carry === 'duck')) {
+    for (const q of cats) if (q.carry === 'duck' && dist2(q.px, q.pz, n.x, n.y) < 2.5) { q.carry = null; ducksHome++; duckJust = true; }
+    if (duckJust) { sfx('pick'); burst(n.x, n.y, '#fff1a8', 16, 0.6); toast(`Ducklings home: ${ducksHome} of ${DUCKS_TOTAL}`); }
+    if (ducksHome >= DUCKS_TOTAL) showQuest('Quest complete', 'Bring the ducklings home');
+  }
   if (n.kind === 'hen' && c.carry === 'basket') {
     quest.basket = 1; c.carry = null; fish++; just = true; sfx('pick');
     burst(n.x, n.y, '#ffd1dc', 18, 0.8);
@@ -843,14 +883,14 @@ function openDialog(ni, c) {
   } else if (n.quest && !quests.has(n.quest) && !questDone(n)) {
     quests.add(n.quest); showQuest('New quest', n.quest);
   }
-  const s = { pieces, basket: quest.basket, justDelivered: just, doorOpen: !grid.some(r => r.includes('+')), race: chDone.race, rope: chDone.rope, loft: chDone.loft, night: night >= 1, ch3, mill: millDone };
+  const s = { pieces, basket: quest.basket, justDelivered: just, doorOpen: !grid.some(r => r.includes('+')), race: chDone.race, rope: chDone.rope, loft: chDone.loft, night: night >= 1, ch3, mill: millDone, duckJust, ducks: ducksHome };
   dialog = { n: ni, v: Math.max(0, n.talk.findIndex(t => t.when(s))), i: 0 };
   talked.add(ni); sfx('talk');
   c.ang = Math.atan2(n.x - c.px, n.y - c.pz);
 }
 function dialogLines() { return NPCS[dialog.n].talk[dialog.v].lines; }
 function questDone(n) {
-  return { hen: quest.basket, dog: pieces === 3, owl: !grid.some(r => r.includes('+')), squirrel: chDone.race, goose: chDone.rope, badger: chDone.loft, fox: festDone, tortoise: !!dawn }[n.kind];
+  return { hen: quest.basket, dog: pieces === 3, owl: !grid.some(r => r.includes('+')), squirrel: chDone.race, goose: chDone.rope, badger: chDone.loft, fox: festDone, tortoise: !!dawn, mamaduck: ducksHome >= DUCKS_TOTAL }[n.kind];
 }
 function advance() {
   dialog.i++; sfx('talk');
@@ -1111,7 +1151,7 @@ function startChapter4() {
   toast('BONG... the clocktower strikes thirteen and stops! Its door on the east of the hill swings open.');
 }
 function fallRespawn(c) {
-  const spots = zoneOf(c.px, c.pz) === 10 ? CLOCK_SAFE : DOCKS;
+  const zone = zoneOf(c.px, c.pz), spots = zone === 10 ? CLOCK_SAFE : zone === 11 ? [[55, 9], [56, 18]] : DOCKS;
   const [x, z] = c.safe && dist2(c.safe[0], c.safe[1], c.px, c.pz) < 8 ? c.safe : spots.reduce((b, d) => dist2(d[0], d[1], c.px, c.pz) < dist2(b[0], b[1], c.px, c.pz) ? d : b);
   placeCat(c, x, z); sfx('bump'); burst(x, z, '#d9a520', 10, 0.5);
   toast(`Whoops! ${CAT_COL[c.id].name} tumbles into the gears and scrambles back out.`);
@@ -1124,8 +1164,20 @@ function ch4Tick(dt) {
   if (dawn) {
     dawn.t += dt;
     night = Math.max(0, 1 - dawn.t / 4);
-    if (dawn.t > 7 && !transition) transition = { t: 0 };
+    if (dawn.t > 7 && !ch5) startChapter5();
   }
+}
+// ---------- chapter 5: Frostfall Pond ----------
+let pondEndT = 0;
+function startChapter5() {
+  ch5 = 1;
+  if (grid[POND_GATE[1]][POND_GATE[0]] === 'N') grid[POND_GATE[1]][POND_GATE[0]] = ',';
+  quests.add('Bring the ducklings home'); showQuest('New quest', 'Bring the ducklings home');
+  toast('Morning! But the cold night froze Frostfall Pond, east of the Old Keep. Someone is quacking for help!');
+}
+function ch5Tick(dt) {
+  // once all the ducklings are home and Mama Duck has said thank you, roll the ending
+  if (ducksHome >= DUCKS_TOTAL && !dialog && !transition) { pondEndT += dt; if (pondEndT > 1.2) { transition = { t: 0 }; sfx('bell'); } }
 }
 // a clock crank only grips while the other cat stands on the clutch stone by the opposite crank
 function turnClockHand(hour) {
@@ -1376,13 +1428,14 @@ function update(dt) {
   if (rope) ropeTick(dt);
   if (ch3) { timerTick(dt); millTick(dt); festivalTick(dt); }
   if (ch4) ch4Tick(dt);
+  if (ch5) ch5Tick(dt);
   for (const k of crates) {
     if (k.t < 1) {
       k.t = Math.min(1, k.t + dt / MOVE_T);
       if (k.t >= 1 && k.sink) {
         grid[k.y][k.x] = '_'; k.dead = true; sfx('splash');
-        burst(k.x, k.y, '#bfe6ff', 18, 0.1); toast('Splash! The crate makes a bridge.');
-      }
+        burst(k.x, k.y, '#bfe6ff', 18, 0.1); toast(k.x > 51 ? 'Splash! The ice block freezes into a bridge.' : 'Splash! The crate makes a bridge.');
+      } else if (k.t >= 1) slideOn(k);
     }
   }
   crates = crates.filter(k => !k.dead);
@@ -1396,7 +1449,7 @@ function update(dt) {
   rescueFromWater();
   nightTick(dt);
   const onDais = cats.filter(c => c.onGround && tileAt(c.x, c.y) === '>').length;
-  if (onDais === 2 && !dialog && night === 0) {
+  if (onDais === 2 && !dialog && night === 0 && nightStart < 0) {
     if (pieces === 3) startMagic();
     else if (!exitWarned) { toast(`The bell needs all three pieces. You have ${pieces}.`); exitWarned = true; }
   } else exitWarned = false;
@@ -1506,6 +1559,7 @@ function snapshot() {
     n: [r2(night), r2(nightStart), cine ? r2(cine.t) : -1, r2(caughtT)],
     c3: [ch3, r2(timerT), r2(millP), millDone, festival ? r2(festival.t) : -1, cats[0].wheel ? 1 : 0, cats[1].wheel ? 1 : 0],
     c4: [ch4, festDone, r2(bridgeExt), clockH, clockM, dawn ? r2(dawn.t) : -1],
+    c5: [ch5, ducksHome],
   };
 }
 function applyChallenges(x) {
@@ -1527,7 +1581,7 @@ function applySnap(s) {
   if (Array.isArray(s.m)) for (const a of s.m.slice(0, 60)) {
     if (!Array.isArray(a)) continue;
     const x = num(a[0], 0, W - 1) | 0, y = num(a[1], 0, H - 1) | 0, b = MAP[y][x], ch = a[2];
-    if ((b === '~' && ch === '_') || (b === 'Y' && ch === 'Z') || (b === '+' && ch === '/') || (b === 'X' && ch === ',') || (b === 'G' && ch === 'U') || (b === 'V' && ch === ',') || (b === 'O' && ch === ',')) grid[y][x] = ch;
+    if ((b === '~' && ch === '_') || (b === 'Y' && ch === 'Z') || (b === '+' && ch === '/') || (b === 'X' && ch === ',') || (b === 'G' && ch === 'U') || (b === 'V' && ch === ',') || (b === 'O' && ch === ',') || (b === 'N' && ch === ',')) grid[y][x] = ch;
   }
   if (Array.isArray(s.c)) s.c.slice(0, 2).forEach((a, i) => {
     if (!Array.isArray(a)) return;
@@ -1559,8 +1613,9 @@ function applySnap(s) {
   if (Array.isArray(s.c4)) {
     ch4 = s.c4[0] ? 1 : 0; festDone = s.c4[1] ? 1 : 0; bridgeExt = num(s.c4[2], 0, 1);
     clockH = num(s.c4[3], 0, 11) | 0; clockM = num(s.c4[4], 0, 11) | 0;
-    const dt4 = num(s.c4[5], -1, 60); dawn = dt4 >= 0 ? { t: dt4 } : null;
+    const dt4 = num(s.c4[5], -1, 1e6); dawn = dt4 >= 0 ? { t: dt4 } : null;
   }
+  if (Array.isArray(s.c5)) { ch5 = s.c5[0] ? 1 : 0; ducksHome = num(s.c5[1], 0, DUCKS_TOTAL) | 0; }
   if (Array.isArray(s.n)) {
     night = num(s.n[0], 0, 1); nightStart = num(s.n[1], -1, 1e7);
     const ct = num(s.n[2], -1, 10); cine = ct >= 0 ? { t: ct } : null; caughtT = num(s.n[3], 0, 1);
@@ -1711,6 +1766,11 @@ const awningMats = [['#c8423b', '#f3e6cc'], ['#3f6fa3', '#f3e6cc'], ['#5c9a52', 
   for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? b : a; g.fillRect(i * 8, 0, 8, 64); }
 }) }));
 const waterMat = new THREE.MeshLambertMaterial({ color: '#5aa6d6', transparent: true, opacity: 0.85, emissive: '#1d4f73', emissiveIntensity: 0.3 });
+const snowMat = new THREE.MeshLambertMaterial({ map: canvasTex(g => { g.fillStyle = '#eef3f8'; g.fillRect(0, 0, 64, 64); speckle(g, 70, ['#dfe8f2', '#ffffff', '#d6e2ee'], 3); }) });
+const iceMat = new THREE.MeshLambertMaterial({ color: '#cfe8f5', emissive: '#9cc6e0', emissiveIntensity: 0.25, map: canvasTex(g => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, 64, 64); g.strokeStyle = 'rgba(120,160,190,.45)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(8, 50); g.lineTo(30, 30); g.lineTo(52, 40); g.moveTo(30, 30); g.lineTo(36, 8); g.stroke(); }) });
+const iceBlockMat = new THREE.MeshLambertMaterial({ color: '#bfe3f5', emissive: '#7fb6d6', emissiveIntensity: 0.35, transparent: true, opacity: 0.9 });
+const icyWaterMat = new THREE.MeshLambertMaterial({ color: '#4f8fb8', transparent: true, opacity: 0.85, emissive: '#1d4f73', emissiveIntensity: 0.4 });
+const snowy = (x, y) => x > 51 && y < 27;
 const murkyMat = new THREE.MeshLambertMaterial({ color: '#2f6b5e', transparent: true, opacity: 0.78, emissive: '#0f3a33', emissiveIntensity: 0.6 });
 const exitMat = new THREE.MeshLambertMaterial({ color: '#e7c35a', emissive: '#ffcf5a', emissiveIntensity: 0.3 });
 const gold = mat('#e0a92e', { emissive: '#5a3c00', emissiveIntensity: 0.35 });
@@ -1896,6 +1956,7 @@ function buildTree(g, x, y) {
     g.add(mesh(GEO.sphere, leaf[2], 0.3, 0.27, 0.3, x + 0.22, 1.12 * S, y - 0.1));
   }
 }
+function snowCap(g, x, y) { g.add(mesh(GEO.cone, '#f4f8fc', 0.36, 0.5, 0.36, x, 2.75, y, false), mesh(GEO.sphere, '#f4f8fc', 0.5, 0.16, 0.5, x, 1.55, y, false)); }
 function buildWorld() {
   if (world) { scene.remove(world); world.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); }
   world = new THREE.Group();
@@ -1920,8 +1981,8 @@ function buildWorld() {
   const flowerCols = ['#f7b2c4', '#fff1a8', '#c9b6f2'].map(c => mat(c));
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const ch = grid[y][x], h = hash(x, y), key = x + ',' + y;
-    if (ch !== '~' && ch !== '_' && ch !== 'x' && ch !== 'e') B.add(GEO.box, isCobble(x, y, ch) ? cobbleMat : grassMat, x, -0.1, y, 1.002, 0.2, 1.002);
-    if (ch === '.' && h > 0.45) for (let i = 0; i < 4; i++) B.add(GEO.cone, mat('#5f9147'), x - 0.3 + h * 0.5 + i * 0.05, 0.08, y - 0.2 + hash(x + i, y) * 0.4, 0.035, 0.16 + i * 0.03, 0.035);
+    if (ch !== '~' && ch !== '_' && ch !== 'x' && ch !== 'e') B.add(GEO.box, snowy(x, y) ? (ch === 'z' ? iceMat : snowMat) : isCobble(x, y, ch) ? cobbleMat : grassMat, x, -0.1, y, 1.002, 0.2, 1.002);
+    if (ch === '.' && h > 0.45 && !snowy(x, y)) for (let i = 0; i < 4; i++) B.add(GEO.cone, mat('#5f9147'), x - 0.3 + h * 0.5 + i * 0.05, 0.08, y - 0.2 + hash(x + i, y) * 0.4, 0.035, 0.16 + i * 0.03, 0.035);
     const tg = new THREE.Group();
     switch (ch) {
       case '#': {
@@ -1994,7 +2055,7 @@ function buildWorld() {
         addFade(key, tg); break;
       }
       case 'H': buildHouse(tg, x, y); for (const [gx, gy, gz] of tg.userData.glows) world.add(glow(gx, gy, gz, 0.55)); addFade(key, tg); break;
-      case 'T': buildTree(tg, x, y); addFade(key, tg); break;
+      case 'T': buildTree(tg, x, y); if (snowy(x, y)) snowCap(tg, x, y); addFade(key, tg); break;
       case 'S': {
         const am = awningMats[Math.floor(h * 2.99)];
         for (const [px, pz] of [[-0.42, -0.3], [0.42, -0.3], [-0.42, 0.3], [0.42, 0.3]]) tg.add(mesh(GEO.cyl, '#6b4a2e', 0.035, 1.7, 0.035, x + px, 0.85, y + pz));
@@ -2132,7 +2193,11 @@ function buildWorld() {
         tg.add(mesh(GEO.cyl, '#3d3d44', 0.48, 0.18, 0.42, x, 1.05, y));
         beaconFire = glow(x, 1.4, y, 1.4, '#ffb050'); world.add(beaconFire);
         break;
-      case 'V':
+      case 'v':
+        tg.add(mesh(GEO.sphere, '#9aa0a8', 0.48, 0.42, 0.46, x, 0.3, y));
+        tg.add(mesh(GEO.sphere, '#f4f8fc', 0.4, 0.14, 0.38, x, 0.62, y, false));
+        break;
+      case 'V': case 'N':
         tg.add(mesh(GEO.box, towerMat, 0.2, 2.0, 0.6, x - 0.42, 1.0, y), mesh(GEO.box, towerMat, 0.2, 2.0, 0.6, x + 0.42, 1.0, y));
         tg.add(mesh(GEO.box, towerMat, 1.04, 0.3, 0.6, x, 2.1, y), mesh(GEO.box, '#6b4a2e', 0.64, 1.75, 0.12, x, 0.88, y));
         addFade(key, tg); break;
@@ -2182,9 +2247,9 @@ function buildWorld() {
         world.add(mesh(GEO.box, '#6b5a3f', 1.0, 0.25, 1.0, x, -0.3, y, false));
         world.add(mesh(GEO.box, x > 35 ? '#14302c' : '#3f7fa8', 1, 0.1, 1, x, -0.18, y, false));
         if (x > 35 && h > 0.7) world.add(mesh(GEO.cyl, mat('#9fe0c8', { emissive: '#5fbfa0', emissiveIntensity: 0.4, transparent: true, opacity: 0.5 }), 0.18, 0.005, 0.12, x - 0.2, -0.085, y + 0.15, false));
-        const w = mesh(GEO.box, x > 35 ? murkyMat : waterMat, 1, 0.06, 1, x, -0.12, y, false);
+        const w = mesh(GEO.box, snowy(x, y) ? icyWaterMat : x > 35 ? murkyMat : waterMat, 1, 0.06, 1, x, -0.12, y, false);
         world.add(w); waterM.push(w);
-        if (ch === '_') world.add(mesh(GEO.box, crateMat, 0.9, 0.3, 0.9, x, -0.08, y));
+        if (ch === '_') world.add(mesh(GEO.box, snowy(x, y) ? iceBlockMat : crateMat, 0.9, 0.3, 0.9, x, -0.08, y));
         break;
       }
       case 'o': {
@@ -2389,6 +2454,14 @@ function buildNPC(kind) {
     for (const s of [-1, 1]) { g.add(mesh(GEO.sphere, '#ffffff', 0.035, 0.035, 0.02, s * 0.06, 0.62, 0.23, false)); g.add(mesh(GEO.sphere, '#2b2230', 0.02, 0.02, 0.02, s * 0.06, 0.62, 0.25, false)); }
     g.add(mesh(GEO.cyl, '#3d3d44', 0.015, 0.16, 0.015, -0.05, 0.08, 0), mesh(GEO.cyl, '#3d3d44', 0.015, 0.16, 0.015, 0.05, 0.08, 0));
     g.add(mesh(GEO.torus, gold, 0.06, 0.06, 0.06, 0.1, 0.5, 0.2, false));
+  } else if (kind === 'mamaduck') {
+    g.add(mesh(GEO.sphere, '#f4efe2', 0.26, 0.22, 0.34, 0, 0.28, 0));
+    g.add(mesh(GEO.sphere, '#f4efe2', 0.14, 0.14, 0.14, 0, 0.56, 0.2));
+    const beak = mesh(GEO.sphere, '#f0902e', 0.07, 0.03, 0.09, 0, 0.53, 0.33, false); g.add(beak);
+    g.add(mesh(GEO.cyl, '#5fa8d8', 0.15, 0.05, 0.15, 0, 0.68, 0.18), mesh(GEO.sphere, '#5fa8d8', 0.1, 0.06, 0.1, 0, 0.72, 0.18));
+    const tail = mesh(GEO.cone, '#f4efe2', 0.08, 0.16, 0.06, 0, 0.36, -0.34); tail.rotation.x = -1.2; g.add(tail);
+    for (const sx of [-1, 1]) g.add(mesh(GEO.box, '#f0902e', 0.08, 0.03, 0.12, sx * 0.08, 0.02, 0.06, false));
+    eyes(0.6, 0.31, 0.055, 0.022);
   } else if (kind === 'tortoise') {
     g.add(mesh(GEO.sphere, '#5e7d3a', 0.36, 0.26, 0.42, 0, 0.26, -0.04));
     for (const [px, pz] of [[0, 0.1], [-0.15, -0.12], [0.15, -0.12]]) g.add(mesh(GEO.sphere, '#7d9a4a', 0.12, 0.05, 0.12, px, 0.48, pz, false));
@@ -2490,12 +2563,14 @@ function buildCat(id) {
   basket.add(mesh(GEO.cyl, '#b0864a', 0.13, 0.12, 0.1, 0, 0, 0));
   basket.add(mesh(GEO.torus, '#8b5a2b', 0.1, 0.1, 0.1, 0, 0.06, 0, false));
   for (const ex of [-0.05, 0, 0.05]) basket.add(mesh(GEO.sphere, '#fbf4e6', 0.04, 0.05, 0.04, ex, 0.06, 0, false));
+  const duck = new THREE.Group(); duck.position.set(0, 0.56, -0.04); duck.visible = false; body.add(duck);
+  duck.add(mesh(GEO.sphere, '#ffd84a', 0.1, 0.08, 0.11, 0, 0, 0, false), mesh(GEO.sphere, '#ffd84a', 0.065, 0.065, 0.065, 0, 0.08, 0.06, false), mesh(GEO.sphere, '#f0902e', 0.03, 0.015, 0.04, 0, 0.07, 0.13, false));
   const lantern = new THREE.Group(); lantern.position.set(0, 0.55, -0.05); lantern.visible = false; body.add(lantern);
   lantern.add(mesh(GEO.sphere, mat('#ffcf6a', { emissive: '#ffa830', emissiveIntensity: 1.2 }), 0.12, 0.14, 0.12, 0, 0.06, 0, false), glow(0, 0.06, 0, 0.9, '#ffcf6a'));
   const key = new THREE.Group(); key.visible = false; root.add(key);
   key.add(mesh(GEO.torus, gold, 0.07, 0.07, 0.07, -0.08, 0, 0, false), mesh(GEO.box, gold, 0.22, 0.03, 0.03, 0.06, 0, 0, false), mesh(GEO.box, gold, 0.03, 0.07, 0.03, 0.14, -0.04, 0, false));
   body.scale.setScalar(id === 0 ? 0.85 : 1.05);
-  root.userData = { body, legs, head, ears, eyes, tail, key, basket, lantern, rot: 0, twitch: 0, phase: 0 };
+  root.userData = { body, legs, head, ears, eyes, tail, key, basket, lantern, duck, rot: 0, twitch: 0, phase: 0 };
   scene.add(root);
   return root;
 }
@@ -2637,6 +2712,7 @@ function syncNight(time) {
 // chapter 3 animation: seesaws, treadwheels, windmill sails, the beacon, fireflies and festival lanterns
 const fireflies = makePoints(140, 0.1, ['#e8ff8a', '#c8ff6a', '#fff6a0'], true);
 const festivalG = new THREE.Group(); scene.add(festivalG);
+const snowfall = makePoints(220, 0.08, ['#ffffff', '#eef4fb'], false);
 function syncCh3(time, dt) {
   seesawM.forEach(sm => {
     const [[ax, ay], [bx, by]] = SEESAWS[sm.pair], kick = seesawKick[sm.pair];
@@ -2659,7 +2735,10 @@ function syncCh3(time, dt) {
   }
   clockCranks.forEach(cc => { const t = (cc.hour ? clockH : clockM) * Math.PI / 3; cc.ang += (t - cc.ang) * Math.min(1, dt * 8); cc.wheel.rotation.x = cc.ang; });
   if (beaconFire) beaconFire.scale.setScalar(festival || festDone ? 3.2 + Math.sin(time * 9) * 0.3 : 1.2 + Math.sin(time * 5) * 0.1);
-  const inWood = ch3 && cats.some(c => c.pz > 27.5);
+  const atPond = ch5 && cats.find(c => c.px > 51.5 && c.pz < 27);
+  snowfall.p.visible = !!atPond;
+  if (atPond) driftPoints(snowfall, atPond.px, atPond.pz, time, dt, true, 10, 6);
+  const inWood = ch3 && cats.some(c => c.pz > 27.5 && c.px < 51.5);
   fireflies.p.visible = inWood;
   if (inWood) { const c = cats.find(q => q.pz > 27.5); driftPoints(fireflies, c.px, c.pz, time, dt, false, 8, 2.4); }
   if (festival) {
@@ -2728,12 +2807,14 @@ function sync3D(time, dt) {
     if (u.key.visible) { u.key.rotation.y = time * 2; u.key.position.y = (i ? 0.95 : 0.8) + Math.sin(time * 4) * 0.04; }
     u.basket.visible = c.carry === 'basket';
     u.lantern.visible = c.carry === 'lantern';
+    u.duck.visible = c.carry === 'duck';
   });
   while (crateM.length < crates.length) { const m = mesh(GEO.box, crateMat, 0.84, 0.84, 0.84, 0, 0, 0); scene.add(m); crateM.push(m); }
   crateM.forEach((m, i) => {
     const k = crates[i]; m.visible = !!k; if (!k) return;
     const e = ease(k.t), x = k.fx + (k.x - k.fx) * e, z = k.fy + (k.y - k.fy) * e;
     m.position.set(x, 0.42 - (k.sink ? Math.max(0, (k.t - 0.6) / 0.4) * 0.45 : 0), z);
+    m.material = snowy(Math.round(x), Math.round(z)) ? iceBlockMat : crateMat;
   });
   const isig = JSON.stringify(items);
   if (isig !== itemSig) {
@@ -2746,6 +2827,9 @@ function sync3D(time, dt) {
         g.add(mesh(GEO.sphere, mat('#7ec3e8', { emissive: '#1d5a7a', emissiveIntensity: 0.4 }), 0.12, 0.06, 0.035, 0, 0, 0));
         const tl = mesh(GEO.cone, mat('#5aa6d6'), 0.05, 0.08, 0.02, -0.15, 0, 0); tl.rotation.z = Math.PI / 2; g.add(tl);
         g.add(glow(0, 0, 0, 0.5, '#9fd7ff'));
+      } else if (it.kind === 'duck') {
+        g.add(mesh(GEO.sphere, '#ffd84a', 0.12, 0.1, 0.13, 0, -0.08, 0), mesh(GEO.sphere, '#ffd84a', 0.08, 0.08, 0.08, 0, 0.04, 0.07));
+        g.add(mesh(GEO.sphere, '#f0902e', 0.04, 0.02, 0.05, 0, 0.03, 0.15, false), mesh(GEO.sphere, '#2b2230', 0.015, 0.015, 0.015, 0.04, 0.06, 0.12, false));
       } else if (it.kind === 'lantern') {
         g.add(mesh(GEO.sphere, mat('#ffcf6a', { emissive: '#ffa830', emissiveIntensity: 1.2 }), 0.15, 0.19, 0.15, 0, 0, 0, false));
         g.add(mesh(GEO.cyl, '#3d3d44', 0.08, 0.05, 0.08, 0, 0.19, 0), glow(0, 0, 0, 1.6, '#ffcf6a'));
@@ -2892,7 +2976,7 @@ function drawHUD() {
   ctx.fillStyle = '#cfe9f7'; ctx.font = 'bold 15px Georgia'; ctx.fillText(`${fish}/${FISH_TOTAL}`, 140, Y + 30);
   for (const c of cats) if (c.carry) {
     ctx.fillStyle = c.id ? '#ffb59e' : '#a6e3b5'; ctx.font = '13px Georgia';
-    ctx.fillText(`${CAT_COL[c.id].name}: ${{ key: 'tower key', basket: "Pip's basket", gkey: 'giant key' }[c.carry]}`, 196, Y + (c.id ? 39 : 22));
+    ctx.fillText(`${CAT_COL[c.id].name}: ${{ key: 'tower key', basket: "Pip's basket", gkey: 'giant key', lantern: 'Moon Lantern', duck: 'a duckling' }[c.carry] || c.carry}`, 196, Y + (c.id ? 39 : 22));
   }
   ctx.font = '12px Georgia'; ctx.textAlign = 'right';
   if (net) {
@@ -3068,17 +3152,17 @@ let lastFrameDt = 0.016;
 const MT = 17, mapCanvas = document.createElement('canvas');
 mapCanvas.width = W * MT; mapCanvas.height = H * MT;
 let mapSig = '', mapOpen = false;
-const MAP_LABELS = [[63.5, 43.5, 'Clocktower'], [12, 31.5, 'Whispering Wood'], [36, 43, 'Windmill Hill'], [6, 9.6, 'Bell Tower'], [18, 9.4, 'Market Square'], [29.5, 7.4, 'Castle Courtyard'], [6, 17, 'Cottage Lane'], [18.3, 15.3, 'Village Green'], [27.5, 24.6, "Tansy's Garden"], [43, 8.2, 'Old Keep'], [43, 21.5, 'Flooded Cellar']];
+const MAP_LABELS = [[63, 8.5, 'Frostfall Pond'], [63.5, 43.5, 'Clocktower'], [12, 31.5, 'Whispering Wood'], [36, 43, 'Windmill Hill'], [6, 9.6, 'Bell Tower'], [18, 9.4, 'Market Square'], [29.5, 7.4, 'Castle Courtyard'], [6, 17, 'Cottage Lane'], [18.3, 15.3, 'Village Green'], [27.5, 24.6, "Tansy's Garden"], [43, 8.2, 'Old Keep'], [43, 21.5, 'Flooded Cellar']];
 function renderMapImage() {
   const g = mapCanvas.getContext('2d'), T = MT;
   const col = { '#': '#6e6252', R: '#5d5248', H: '#b5552f', T: '#3f7a4a', S: '#c8423b', L: '#c9bb98', W: '#4f86b0', F: '#a0703f', '.': '#86b562', ',': '#cdbf9c', '*': '#9cc276',
     '~': '#5aa6d6', _: '#a77446', '^': '#9d9384', '>': '#f2c14e', y: '#cdbf9c', Y: '#4a4a52', Z: '#cdbf9c', '+': '#8b5a2b', '/': '#cdbf9c', n: '#8b5a2b', m: '#9b6a3f',
     p: '#a35a3c', q: '#d9b565', k: '#cdbf9c', j: '#cdbf9c', P: '#86b562', X: '#4a4a52', Q: '#cdbf9c', g: '#3f7a3a', G: '#f2c14e', U: '#cdbf9c', o: '#6e6252',
     i: '#7d8a6a', l: '#a0703f', s: '#d9b565', w: '#8b5a2b', M: '#efe3c8', K: '#f2c14e', V: '#4a4a52',
-    O: '#4a4a52', E: '#8a7a6a', J: '#b08d3a', x: '#1c1824', e: '#a0703f', u: '#8b5a2b', f: '#d9a520', h: '#c8423b', r: '#3f6fa3' };
+    O: '#4a4a52', E: '#8a7a6a', J: '#b08d3a', x: '#1c1824', e: '#a0703f', u: '#8b5a2b', f: '#d9a520', h: '#c8423b', r: '#3f6fa3', z: '#cfe6f2', v: '#9aa0a8', N: '#4a4a52' };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const ch = grid[y][x], X = x * T, Y = y * T;
-    g.fillStyle = x > 35 && ch === '~' ? '#2f6b5e' : col[ch] || (isPlate(ch) ? '#cdbf9c' : isGate(ch) ? '#cdbf9c' : '#86b562');
+    g.fillStyle = snowy(x, y) && ch === '.' ? '#eef3f8' : snowy(x, y) && ch === '~' ? '#4f8fb8' : x > 35 && ch === '~' ? '#2f6b5e' : col[ch] || (isPlate(ch) ? '#cdbf9c' : isGate(ch) ? '#cdbf9c' : '#86b562');
     g.fillRect(X, Y, T, T);
     if (ch === 'H') { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(X, Y + T - 4, T, 4); }
     if (ch === 'T') { g.fillStyle = '#86b562'; g.fillRect(X, Y, T, T); g.fillStyle = '#3f7a4a'; g.beginPath(); g.arc(X + T / 2, Y + T / 2, T * 0.45, 0, 7); g.fill(); }
@@ -3091,6 +3175,10 @@ function renderMapImage() {
     if (ch === 'P') { g.fillStyle = '#efe3c8'; g.beginPath(); g.arc(X + T / 2, Y + T / 2, 3, 0, 7); g.fill(); }
     if (ch === 'S') { g.fillStyle = '#f3e6cc'; for (let i = 0; i < 3; i++) g.fillRect(X + 2 + i * 6, Y, 3, T); }
   }
+  if (!ch5) { // the pond stays hidden until chapter 5
+    g.fillStyle = 'rgba(30,26,44,.82)'; g.fillRect(52 * T, 0, (W - 52) * T, 27 * T);
+    g.fillStyle = '#d8c9e6'; g.font = 'italic 13px Georgia'; g.textAlign = 'center'; g.fillText('Opens later', 64 * T, 14 * T);
+  }
   if (!ch4) { // the clocktower stays hidden until chapter 4
     g.fillStyle = 'rgba(30,26,44,.82)'; g.fillRect(52 * T, 27 * T, (W - 52) * T, (H - 27) * T);
     g.fillStyle = '#d8c9e6'; g.font = 'italic 13px Georgia'; g.textAlign = 'center'; g.fillText('Opens later', 64 * T, 38 * T);
@@ -3099,13 +3187,13 @@ function renderMapImage() {
     g.fillStyle = 'rgba(30,26,44,.82)'; g.fillRect(0, 28 * T, W * T, (H - 28) * T);
     g.fillStyle = '#d8c9e6'; g.font = 'italic 15px Georgia'; g.textAlign = 'center'; g.fillText('Opens later in the story', W / 2 * T, 38 * T);
   }
-  if (night < 1) { // the keep and cellar stay hidden until nightfall
-    g.fillStyle = 'rgba(30,26,44,.82)'; g.fillRect(36 * T, 0, (W - 36) * T, 28 * T);
+  if (night < 1 && !ch3) { // the keep and cellar stay hidden until the first nightfall
+    g.fillStyle = 'rgba(30,26,44,.82)'; g.fillRect(36 * T, 0, 16 * T, 28 * T);
     g.fillStyle = '#d8c9e6'; g.font = 'italic 15px Georgia'; g.textAlign = 'center'; g.fillText('Opens at night', 43.5 * T, 14 * T);
   }
 }
 function syncMapImage() {
-  const sig = grid.map(r => r.join('')).join('') + (night >= 1 ? 'N' : 'D') + ch3 + ch4;
+  const sig = grid.map(r => r.join('')).join('') + (night >= 1 ? 'N' : 'D') + ch3 + ch4 + ch5;
   if (sig !== mapSig) { mapSig = sig; renderMapImage(); }
 }
 function objective() {
@@ -3127,6 +3215,19 @@ function objective() {
       return { text: 'Turn both giant keys in the padlock at the same time', x: PADLOCK[0], y: PADLOCK[1] };
     }
     return { text: 'Talk to the magpie in the treasure room', x: 45, y: 26 };
+  }
+  if (ch5) {
+    const atPond = c => c.px > 51.5 && c.pz < 27;
+    if (!cats.every(atPond)) return { text: 'Go to Frostfall Pond through the gate on the east side of the Old Keep', x: POND_GATE[0], y: POND_GATE[1] };
+    const mama = NPCS.findIndex(n => n.kind === 'mamaduck');
+    if (!talked.has(mama)) return { text: 'Talk to Mama Duck on the snowy shore', x: 54, y: 9 };
+    if (!grid.some(r => r.slice(58, 59).includes('_'))) return { text: 'Push the ice block into the channel to make a bridge', x: 56, y: 6 };
+    const carrying = cats.some(c => c.carry === 'duck'), left = items.filter(it => it.kind === 'duck').length;
+    if (carrying) return { text: `Carry the duckling to Mama Duck (${ducksHome} of ${DUCKS_TOTAL} home)`, x: 54, y: 9 };
+    const islandOpen = [[65, 13], [65, 14], [68, 13], [68, 14], [66, 12], [67, 12], [66, 15], [67, 15]].some(([x, y]) => grid[y][x] === '_');
+    if (left && !islandOpen) return { text: 'Slide an ice block into the water by the island. Stand in its path to stop it where you need it', x: 64, y: 13 };
+    if (left) return { text: `Fetch the ducklings from the island (${ducksHome} of ${DUCKS_TOTAL} home)`, x: 66.5, y: 13.5 };
+    return { text: 'Talk to Mama Duck', x: 54, y: 9 };
   }
   if (festDone) {
     const inTower = c => c.px > 51.5 && c.pz > 27.5;
@@ -3163,17 +3264,19 @@ function drawMapMarkers(ox, oy, s, time, full) {
   const P = (x, y) => [ox + (x + 0.5) * s, oy + (y + 0.5) * s];
   for (const it of items) {
     if (it.kind === 'fish' && !full) continue;
-    if ((it.x > 35 && it.y < 28 && night < 1) || (it.y > 27 && !ch3) || (it.x > 51 && it.y > 27 && !ch4)) continue;
+    if ((it.x > 35 && it.x < 52 && it.y < 28 && night < 1 && !ch3) || (it.y > 27 && !ch3) || (it.x > 51 && it.y > 27 && !ch4) || (it.x > 51 && it.y < 27 && !ch5)) continue;
     const [x, y] = P(it.x, it.y);
     if (it.kind === 'piece') { ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.moveTo(x, y - s * 0.45); ctx.lineTo(x + s * 0.3, y); ctx.lineTo(x, y + s * 0.45); ctx.lineTo(x - s * 0.3, y); ctx.fill(); }
     else if (it.kind === 'fish') { ctx.fillStyle = '#7ec3e8'; ellipse(x, y, s * 0.3, s * 0.16); }
+    else if (it.kind === 'duck') { ctx.fillStyle = '#ffd84a'; circle(x, y, s * 0.26); ctx.fillStyle = '#f0902e'; circle(x + s * 0.2, y, s * 0.09); }
+    else if (it.kind === 'lantern') { ctx.fillStyle = '#ffcf6a'; circle(x, y, s * 0.3); }
     else if (it.kind === 'basket') {
       ctx.fillStyle = '#b0864a'; rrect(x - s * 0.3, y - s * 0.1, s * 0.6, s * 0.32, 3); ctx.fill();
       ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y - s * 0.1, s * 0.22, Math.PI, 0); ctx.stroke();
     } else { ctx.strokeStyle = '#e0a92e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x - s * 0.15, y, s * 0.16, 0, 7); ctx.moveTo(x, y); ctx.lineTo(x + s * 0.35, y); ctx.stroke(); }
   }
   NPCS.forEach((n, i) => {
-    if ((n.x > 35 && n.y < 28 && night < 1) || (n.y > 27 && !ch3) || (n.x > 51 && n.y > 27 && !ch4)) return;
+    if ((n.x > 35 && n.x < 52 && n.y < 28 && night < 1 && !ch3) || (n.y > 27 && !ch3) || (n.x > 51 && n.y > 27 && !ch4) || (n.x > 51 && n.y < 27 && !ch5)) return;
     const [x, y] = P(n.x, n.y);
     ctx.fillStyle = '#fff4dc'; circle(x, y, s * 0.32);
     ctx.fillStyle = talked.has(i) ? '#8a7a6a' : '#c8423b'; ctx.font = `bold ${Math.round(s * 0.5)}px Georgia`; ctx.textAlign = 'center'; ctx.fillText(talked.has(i) ? '•' : '!', x, y + s * 0.18);
@@ -3194,14 +3297,14 @@ function drawFullMap(time) {
   ctx.strokeStyle = '#fff1d0'; ctx.lineWidth = 2; ctx.strokeRect(ox, oy, w, h);
   ctx.font = 'bold 13px Georgia';
   for (const [x, y, name] of MAP_LABELS) {
-    if ((x > 35 && y < 28 && night < 1) || (y > 28 && !ch3) || (x > 51 && y > 27 && !ch4)) continue;
+    if ((x > 35 && x < 52 && y < 28 && night < 1 && !ch3) || (y > 28 && !ch3) || (x > 51 && y > 27 && !ch4) || (x > 51 && y < 27 && !ch5)) continue;
     const tx = ox + (x + 0.5) * s, ty = oy + (y + 0.5) * s, tw = ctx.measureText(name).width + 12;
     ctx.fillStyle = 'rgba(43,34,53,.78)'; rrect(tx - tw / 2, ty - 12, tw, 18, 8); ctx.fill();
     ctx.fillStyle = '#fff1d0'; ctx.fillText(name, tx, ty + 2);
   }
   drawMapMarkers(ox, oy, s, time, true);
   ctx.font = '12px Georgia'; ctx.textAlign = 'left'; ctx.fillStyle = '#d8c9e6';
-  ctx.fillText("★ next goal   ◆ bell piece   ⊸ key   brown cup = Pip's basket   blue = fish   ! villager with news   stones open the gate of the same colour", ox, oy + h + 20);
+  ctx.fillText("★ next goal   ◆ bell piece   ⊸ key   blue = fish   ! villager with news   a stone opens the gate of its colour", ox, oy + h + 20);
   ctx.textAlign = 'right'; ctx.fillText('M or Tab to close', ox + w, oy + h + 20);
 }
 function drawMinimap(v, time) {
@@ -3337,11 +3440,11 @@ function drawEnd(time) {
   drawCat2D(titleCats[1], time, 545, 560, 2);
   drawParticles(null);
   ctx.textAlign = 'center'; ctx.font = 'bold 44px Georgia';
-  const head = dawn ? 'Morning comes to Pawsbury!' : festDone || festival ? 'The Moonlight Festival begins!' : "Pawsbury's treasures come home!";
+  const head = ch5 && ducksHome >= DUCKS_TOTAL ? 'Everyone is home!' : dawn ? 'Morning comes to Pawsbury!' : festDone || festival ? 'The Moonlight Festival begins!' : "Pawsbury's treasures come home!";
   ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillText(head, 482, 72);
   ctx.fillStyle = '#5a2e3a'; ctx.fillText(head, 480, 70);
   ctx.font = 'italic 19px Georgia'; ctx.fillStyle = '#6b3e48';
-  ctx.fillText(dawn ? 'The great clock ticks again, the sun comes up, and Sunshine and Daydream finally curl up for a nap.' : festDone || festival ? 'The bell rings, the Moon Lantern glows, and Sunshine and Daydream watch the lanterns drift up.' : 'The bell rings, the magpie has two new friends, and Sunshine and Daydream curl up in a sunbeam.', 480, 104);
+  ctx.fillText(ch5 && ducksHome >= DUCKS_TOTAL ? 'The ducklings are back with Mama Duck, and Sunshine and Daydream nap in the winter sun.' : dawn ? 'The great clock ticks again, the sun comes up, and Sunshine and Daydream finally curl up for a nap.' : festDone || festival ? 'The bell rings, the Moon Lantern glows, and Sunshine and Daydream watch the lanterns drift up.' : 'The bell rings, the magpie has two new friends, and Sunshine and Daydream curl up in a sunbeam.', 480, 104);
   ctx.font = '16px Georgia';
   ctx.fillText(`Fish treats found: ${fish}/${FISH_TOTAL}   ·   Mother Pip's basket: ${quest.basket ? 'returned' : 'still missing'}`, 480, 132);
   if (endT > 2 && !isGuest()) {
