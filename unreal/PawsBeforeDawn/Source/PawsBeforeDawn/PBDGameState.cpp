@@ -28,6 +28,10 @@ void APBDGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
 	DOREPLIFETIME(APBDGameState, DialogVariant);
 	DOREPLIFETIME(APBDGameState, DialogLine);
 	DOREPLIFETIME(APBDGameState, BellRungAt);
+	DOREPLIFETIME(APBDGameState, NightStartAt);
+	DOREPLIFETIME(APBDGameState, GuardsSeeing);
+	DOREPLIFETIME(APBDGameState, bChapter2Done);
+	DOREPLIFETIME(APBDGameState, Chapter2DoneAt);
 	DOREPLIFETIME(APBDGameState, TileChanges);
 }
 
@@ -131,8 +135,9 @@ bool APBDGameState::ItemInPlay(int32 Item) const
 {
 	if (!Level.Items.IsValidIndex(Item)) return false;
 	const FPBDItem& It = Level.Items[Item];
-	// chapter 1 takes place in the six village areas (zones 0 to 5)
+	// chapter 1 takes place in the six village areas (zones 0 to 5), chapter 2 in the keep and its cellar (6, 7)
 	const int32 Zone = Level.ZoneAt(It.X, It.Y);
+	if (Zone == 6 || Zone == 7) return It.Kind == TEXT("gkey") || It.Kind == TEXT("fish");
 	return Zone >= 0 && Zone <= 5 && (It.Kind == TEXT("piece") || It.Kind == TEXT("key") || It.Kind == TEXT("basket") || It.Kind == TEXT("fish"));
 }
 
@@ -155,7 +160,25 @@ FString APBDGameState::Objective(FVector2D& Where) const
 		}
 		return false;
 	};
-	if (bChapter1Done) { Where = FVector2D(-1, -1); return TEXT("Chapter 1 is complete! More chapters are on their way to this version."); }
+	if (bChapter2Done) { Where = FVector2D(-1, -1); return TEXT("Chapter 2 is complete! More chapters are on their way to this version."); }
+	if (bChapter1Done)
+	{
+		if (InCine()) { Where = FVector2D(-1, -1); return TEXT("The bell of Pawsbury rings again..."); }
+		if (!PadlockOpen())
+		{
+			for (int32 I = 0; I < Level.Items.Num(); I++)
+			{
+				const FPBDItem& It = Level.Items[I];
+				if (It.Kind != TEXT("gkey") || Taken(I)) continue;
+				Where = FVector2D(It.X, It.Y);
+				return It.Y < 13 ? TEXT("Sneak through the Old Keep to the giant key. Hide from the night watch in the tall grass") : TEXT("Ride the rafts to the giant key on the cellar island");
+			}
+			for (int32 Y = 0; Y < Level.H; Y++) for (int32 X = 0; X < Level.W; X++) if (Level.At(X, Y) == TEXT('G')) Where = FVector2D(X, Y);
+			return TEXT("Turn both giant keys in the padlock at the same time");
+		}
+		Where = FVector2D(45, 26);
+		return TEXT("Talk to the magpie in the treasure room");
+	}
 	if (!Talked.Contains(0)) { Where = FVector2D(7, 18); return TEXT("Talk to Barley the Sheepdog in Cottage Lane"); }
 	if (Has(TEXT("piece"), 22, 15)) { Where = FVector2D(22, 15); return TEXT("Get the bell piece on the Village Green, past the gold gate"); }
 	if (Has(TEXT("piece"), 33, 16)) { Where = FVector2D(33, 16); return TEXT("Bridge the brook in Tansy's Garden for the next bell piece"); }
@@ -169,4 +192,17 @@ FString APBDGameState::Objective(FVector2D& Where) const
 	}
 	Where = FVector2D(5.5f, 5.5f);
 	return TEXT("Stand together under the bell in the tower");
+}
+
+float APBDGameState::NightAmount() const
+{
+	if (!bChapter1Done) return 0;
+	if (NightStartAt >= 0 && GetServerWorldTimeSeconds() - BellRungAt > 6.6f) return 1;
+	return FMath::Clamp((GetServerWorldTimeSeconds() - BellRungAt - 2) / 3, 0.f, 1.f);
+}
+
+bool APBDGameState::PadlockOpen() const
+{
+	for (const FString& Row : Level.Map) if (Row.Contains(TEXT("G"), ESearchCase::CaseSensitive)) return false;
+	return true;
 }

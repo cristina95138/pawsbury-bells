@@ -90,6 +90,35 @@ bool FPBDLevel::Load(FString& OutError)
 	WallH = Ph->GetNumberField(TEXT("WALL_H"));
 	BackReach = Ph->GetNumberField(TEXT("BACK_REACH"));
 
+	if (const TSharedPtr<FJsonObject>* NightObj = nullptr; J->TryGetObjectField(TEXT("night"), NightObj))
+	{
+		const TSharedPtr<FJsonObject>& Nt = *NightObj;
+		for (const TSharedPtr<FJsonValue>& V : Nt->GetArrayField(TEXT("rafts")))
+		{
+			const TArray<TSharedPtr<FJsonValue>>& A = V->AsArray();
+			Rafts.Add({ (int32)A[0]->AsNumber(), (float)A[1]->AsNumber(), (float)A[2]->AsNumber(), (float)A[3]->AsNumber() });
+		}
+		for (const TSharedPtr<FJsonValue>& V : Nt->GetArrayField(TEXT("guards")))
+		{
+			FPBDGuard G;
+			G.Speed = V->AsObject()->GetNumberField(TEXT("speed"));
+			for (const TSharedPtr<FJsonValue>& P : V->AsObject()->GetArrayField(TEXT("path"))) G.Path.Add(FVector2D(P->AsArray()[0]->AsNumber(), P->AsArray()[1]->AsNumber()));
+			Guards.Add(G);
+		}
+		auto NPoints = [&Nt](const TCHAR* Field, TArray<FIntPoint>& Out)
+		{
+			for (const TSharedPtr<FJsonValue>& V : Nt->GetArrayField(Field)) Out.Add(FIntPoint((int32)V->AsArray()[0]->AsNumber(), (int32)V->AsArray()[1]->AsNumber()));
+		};
+		NPoints(TEXT("keepSpawn"), KeepSpawn);
+		NPoints(TEXT("docks"), Docks);
+		SightBlock = Nt->GetStringField(TEXT("sightBlock"));
+		RaftH = Nt->GetNumberField(TEXT("raftH"));
+		RaftSpeed = Nt->GetNumberField(TEXT("raftSpeed"));
+		RaftPause = Nt->GetNumberField(TEXT("raftPause"));
+		ViewLen = Nt->GetNumberField(TEXT("viewLen"));
+		ViewAng = Nt->GetNumberField(TEXT("viewAng"));
+	}
+
 	if (W <= 0 || Map.Num() != H || Zones.Num() != H || Cats.Num() != 2 || Spawns.Num() != 2)
 	{
 		OutError = TEXT("level.json is missing parts of the level");
@@ -109,4 +138,42 @@ int32 FPBDLevel::ZoneAt(int32 X, int32 Y) const
 	if (X < 0 || Y < 0 || X >= W || Y >= H) return -1;
 	const TCHAR C = Zones[Y][X];
 	return C <= TEXT('9') ? C - TEXT('0') : C - TEXT('a') + 10;
+}
+
+FVector2D FPBDLevel::RaftPos(int32 I, float T) const
+{
+	const FPBDRaft& R = Rafts[I];
+	const float Travel = FMath::Abs(R.Z1 - R.Z0) / RaftSpeed, Cycle = 2 * (Travel + RaftPause);
+	const float S = FMath::Fmod(FMath::Fmod(T + R.Phase, Cycle) + Cycle, Cycle);
+	float F;
+	if (S < RaftPause) F = 0;
+	else if (S < RaftPause + Travel) F = (S - RaftPause) / Travel;
+	else if (S < 2 * RaftPause + Travel) F = 1;
+	else F = 1 - (S - 2 * RaftPause - Travel) / Travel;
+	const float E = F < 0.5f ? 2 * F * F : 1 - FMath::Pow(-2 * F + 2, 2) / 2;
+	return FVector2D(R.X, R.Z0 + (R.Z1 - R.Z0) * E);
+}
+
+FVector2D FPBDLevel::GuardPos(int32 I, float T, float& Yaw) const
+{
+	const FPBDGuard& G = Guards[I];
+	TArray<FVector2D> Pts = G.Path;
+	if (Pts.Num() > 2) { const FVector2D First = Pts[0]; Pts.Add(First); }
+	else Pts = { G.Path[0], G.Path[1], G.Path[0] };
+	TArray<float> Segs;
+	float Total = 0;
+	for (int32 K = 0; K + 1 < Pts.Num(); K++) { Segs.Add(FVector2D::Distance(Pts[K], Pts[K + 1])); Total += Segs.Last(); }
+	float S = FMath::Fmod(FMath::Max(0.f, T) * G.Speed, Total);
+	for (int32 K = 0; K < Segs.Num(); K++)
+	{
+		if (S <= Segs[K])
+		{
+			const FVector2D D = Pts[K + 1] - Pts[K];
+			Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
+			return Pts[K] + D * (Segs[K] > 0 ? S / Segs[K] : 0);
+		}
+		S -= Segs[K];
+	}
+	Yaw = 0;
+	return Pts[0];
 }

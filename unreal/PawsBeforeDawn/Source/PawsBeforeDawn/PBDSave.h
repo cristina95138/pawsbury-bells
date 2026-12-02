@@ -32,6 +32,9 @@ struct FPBDProgress
 	UPROPERTY() TArray<FIntPoint> CrateTiles;
 	UPROPERTY() TArray<FIntPoint> CrateHomes;
 	UPROPERTY() TArray<FString> Carry;
+	// chapter 2
+	UPROPERTY() bool bNight = false;
+	UPROPERTY() bool bChapter2Done = false;
 };
 
 UCLASS()

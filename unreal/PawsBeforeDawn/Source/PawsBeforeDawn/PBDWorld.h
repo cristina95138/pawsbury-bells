@@ -14,6 +14,11 @@ class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UPrimitiveComponent;
 class UStaticMesh;
+class UDirectionalLightComponent;
+class USkyLightComponent;
+class UExponentialHeightFogComponent;
+class UPointLightComponent;
+class USpotLightComponent;
 
 UENUM()
 enum class EPBDCollide : uint8
@@ -28,7 +33,9 @@ enum class EPBDCollide : uint8
 struct FPBDPaint
 {
 	FLinearColor Col = FLinearColor::White;
-	float Variation = 0.08f, NoiseScale = 0.02f, Roughness = 0.85f, Emissive = 0.f;
+	float Variation = 0.08f, NoiseScale = 0.02f, Roughness = 0.85f, Emissive = 0.f, Pattern = 0.f, PatternScale = 0.03f;
+	// the same paint with stones showing: Amount 0 to 1, Scale bigger for smaller stones
+	FPBDPaint Stones(float Amount, float Scale) const { FPBDPaint P = *this; P.Pattern = Amount; P.PatternScale = Scale; return P; }
 	FPBDPaint() {}
 	FPBDPaint(const FLinearColor& C, float Var = 0.08f, float Scale = 0.02f, float Rough = 0.85f, float Glow = 0.f)
 		: Col(C), Variation(Var), NoiseScale(Scale), Roughness(Rough), Emissive(Glow) {}
@@ -64,6 +71,8 @@ private:
 	void BuildSky(const FPBDLevel& L);
 	void BuildTile(const FPBDLevel& L, int32 X, int32 Y);
 	void BuildNpc(const FPBDLevel& L, int32 Index);
+	void BuildNight(const FPBDLevel& L);
+	void NightTick(float Dt);
 	void Box(const FVector& Min, const FVector& Max, const FPBDPaint& P, EPBDCollide C = EPBDCollide::Solid);
 	void TileBox(int32 X, int32 Y, float Z0, float Z1, const FPBDPaint& P, EPBDCollide C = EPBDCollide::Solid);
 	void Shape(UStaticMesh* Mesh, const FVector& Centre, const FVector& Size, const FPBDPaint& P, EPBDCollide C = EPBDCollide::None, const FRotator& Rot = FRotator::ZeroRotator);
@@ -92,6 +101,15 @@ private:
 	TArray<FMover> ItemRoots;    // Index: item number
 	TArray<FMover> NpcRoots;     // Index: villager number
 	FMover Bell;
+	TArray<FMover> GuardRoots;  // the night watch
+	TArray<TObjectPtr<USpotLightComponent>> GuardLights;
+	TArray<FMover> Rafts;       // Index: raft number
+	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Sun;
+	UPROPERTY() TObjectPtr<USkyLightComponent> SkyLight;
+	UPROPERTY() TObjectPtr<UExponentialHeightFogComponent> Fog;
+	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> Lamps;
+	UPROPERTY() TObjectPtr<class UPostProcessComponent> Post;
+	float ShownNight = -1;
 	TArray<FIntPoint> Levers;
 	float GateAnim[4] = { 0, 0, 0, 0 };
 

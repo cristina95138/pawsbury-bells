@@ -74,30 +74,37 @@ Online, each player can use either set of keys. Esc goes back to the title scree
   villagers with their lines (read from the web game, so they stay in step), fish treats, the
   pressure stones and their gates, crates for Daydream to push (and to sink into the brook as a
   bridge; R puts this area's crates back), the two levers and the portcullis, the tower key and
-  door, Mother Pip's basket, and ringing the bell together. A star marks the next goal.
+  door, Mother Pip's basket, and ringing the bell together. A marker shows the next goal.
+- **Chapter 2, The Night of the Magpie**: the bell's magic lifts the cats as night falls and
+  the keep gate opens. The night watch patrols the Old Keep with lanterns (being seen sends you
+  back to the gate; hide in tall grass or behind barrels). Rafts cross the flooded cellar to the
+  island (miss one and you climb back onto the stones). Both giant keys turned together open the
+  magpie's padlock, and Magnolia gives Pawsbury's treasures back.
 
 Still to come: chapter 1's three side challenges (the rooftop race, the bunting carry and the
-granary hoist), sound, the map, and chapters 2 to 6. The gates to later chapters stand open, so
+granary hoist), sound, the map, and chapters 3 to 6. The gates to later chapters stand open, so
 the whole village can be explored.
 
 ## How it looks
 
 Everything is built from the engine's basic shapes, painted with one material,
 `Content/Materials/M_PBD.uasset`, that adds gentle colour variation (so grass, stone and cobbles
-aren't flat), gloss and glow. It is made by `tools/make-materials.py`; run that again only if the
+aren't flat), stones with mortar lines on cobbles, walls and roofs, gloss and glow. It is made by `tools/make-materials.py`; run that again only if the
 material changes:
 
     "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "<repo>\unreal\PawsBeforeDawn\PawsBeforeDawn.uproject" -run=pythonscript -script="<repo>/tools/make-materials.py" -unattended
 
 (Use forward slashes in the script path.) The sky has volumetric clouds, lamp posts give warm
-light, and a post-process pass adds bloom, soft shading in corners and a slight vignette.
+light, and a post-process pass adds bloom, soft shading in corners and a slight vignette. The
+cats' cameras use a gentle depth of field. On screen, text uses the engine's Roboto font on dark
+cards with a gold accent.
 
 ## Test hooks
 
 For checking the game from the command line: `-pbdat=X,Y` starts the cats on a tile,
 `-pbdyaw=DEG` and `-pbdpitch=DEG` aim the cameras, `-pbdwalk=SEC` walks Sunshine forward, and
 `-pbdshot=FILE` saves a screenshot after 8 seconds and quits. `-pbdnosave` leaves your saved game
-alone, `-pbdpieces=N` starts with N bell pieces, `-pbdlocal` skips the title screen,
+alone, `-pbdpieces=N` starts with N bell pieces, `-pbdnight` starts after the bell has rung, `-pbdcarry=KIND` gives both cats an item, `-pbdlocal` skips the title screen,
 `-pbdscript=0.5:w0;0.6:j0` runs timed actions (walk, stop, jump, use), and `-pbdquit=SEC` logs both
 cats twice a second and quits. To test online play on one PC, start one copy with the map URL
 `/Engine/Maps/Entry?listen?pbdmode=host` and a second with `127.0.0.1`.

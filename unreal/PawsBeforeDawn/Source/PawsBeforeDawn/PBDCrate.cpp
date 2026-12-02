@@ -78,7 +78,7 @@ bool APBDCrate::Push(int32 DX, int32 DY)
 	const FIntPoint To = Tile + FIntPoint(DX, DY);
 	const TCHAR C = L.At(To.X, To.Y);
 	// open ground, a stone, or the brook (to sink in); not walls, gates, ledges or cat-flaps
-	bool bFree = C == TEXT('~') || (!L.IsBlock(C) && !FString(TEXT("o^F")).Contains(FString(1, &C)) && !(C >= TEXT('A') && C <= TEXT('D') && !((GS->GatesOpen >> (C - TEXT('A'))) & 1)) && L.SurfaceOf(C) == 0);
+	bool bFree = C == TEXT('~') || (!L.IsBlock(C) && !FString(TEXT("o^F")).Contains(FString(1, &C), ESearchCase::CaseSensitive) && !(C >= TEXT('A') && C <= TEXT('D') && !((GS->GatesOpen >> (C - TEXT('A'))) & 1)) && L.SurfaceOf(C) == 0);
 	for (const FPBDNpc& N : L.Npcs) if (N.X == To.X && N.Y == To.Y) bFree = false;
 	for (TActorIterator<APBDCrate> It(GetWorld()); It && bFree; ++It) if (*It != this && It->Tile == To) bFree = false;
 	for (TActorIterator<APBDCat> It(GetWorld()); It && bFree; ++It)

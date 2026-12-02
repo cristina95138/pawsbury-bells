@@ -56,6 +56,11 @@ APBDCat::APBDCat()
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->SetupAttachment(Arm, USpringArmComponent::SocketName);
 	Camera->SetFieldOfView(70);
+	Camera->PostProcessSettings.bOverride_DepthOfFieldFstop = true;
+	Camera->PostProcessSettings.DepthOfFieldFstop = 2.8f;
+	Camera->PostProcessSettings.bOverride_DepthOfFieldFocalDistance = true;
+	Camera->PostProcessSettings.DepthOfFieldFocalDistance = 345.f;
+	Camera->PostProcessBlendWeight = 1.f;
 }
 
 void APBDCat::Setup(int32 InId, const FPBDLevel& InLevel, APBDWorld* InWorld)
@@ -177,6 +182,12 @@ bool APBDCat::OnPartnersBack() const
 	return Base && Base->GetOwner() == Partner;
 }
 
+bool APBDCat::InCine() const
+{
+	const APBDGameState* GS = GetWorld()->GetGameState<APBDGameState>();
+	return GS && GS->InCine();
+}
+
 bool APBDCat::InDialog() const
 {
 	const APBDGameState* GS = GetWorld()->GetGameState<APBDGameState>();
@@ -200,7 +211,7 @@ void APBDCat::Drive(const FVector2D& Input, float CamTurn, float CamZoom, float 
 	CamYaw += CamTurn * 130.f * Dt;
 	CamDist = FMath::Clamp(CamDist + CamZoom * 400.f * Dt, 140.f, 800.f);
 	// everyone stands still while a villager is talking
-	if (Stick > 0 || Input.IsNearlyZero() || InDialog()) return;
+	if (Stick > 0 || Input.IsNearlyZero() || InDialog() || InCine()) return;
 	const FRotator Yaw(0, CamYaw, 0);
 	AddMovementInput(Yaw.Vector(), Input.Y);
 	AddMovementInput(FRotator(0, CamYaw + 90, 0).Vector(), Input.X);
@@ -210,6 +221,7 @@ void APBDCat::PressJump()
 {
 	// jump also moves a conversation along
 	if (InDialog()) { PressUse(); return; }
+	if (InCine()) return;
 	JumpBuffer = 0.15f;
 }
 
@@ -318,6 +330,8 @@ void APBDCat::Tick(float Dt)
 	if (!Level || !Partner) return;
 	Arm->SetWorldRotation(FRotator(CamPitch, CamYaw, 0));
 	Arm->TargetArmLength = CamDist;
+	// keep the cat in focus at whatever distance the camera ends up
+	Camera->PostProcessSettings.DepthOfFieldFocalDistance = FVector::Dist(Camera->GetComponentLocation(), GetActorLocation());
 	Stick = FMath::Max(0.f, Stick - Dt);
 	if (TestWalk > 0 && Stick <= 0) { TestWalk -= Dt; AddMovementInput(FRotator(0, CamYaw, 0).Vector(), 1); }
 	GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed * (OnPartnersBack() ? 0.45f : 1.f);
@@ -353,7 +367,18 @@ void APBDCat::Tick(float Dt)
 		const float Phase = (I == 0 || I == 3) ? 0 : PI;
 		Legs[I]->SetRelativeRotation(FRotator(bAir ? (I < 2 ? -30 : 30) : FMath::Sin(WalkT + Phase) * Stride, 0, 0));
 	}
-	Model->SetRelativeLocation(FVector(0, 0, -GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() + FMath::Abs(FMath::Sin(WalkT)) * Stride * 0.08f));
+	float Lift = 0;
+	if (const APBDGameState* GS = GetWorld()->GetGameState<APBDGameState>(); GS && GS->InCine())
+	{
+		// the bell's magic: both cats float up in a slow spin, trailing sparkles
+		const float Since = GS->GetServerWorldTimeSeconds() - GS->BellRungAt;
+		Lift = FMath::Sin(FMath::Clamp(Since / 6.2f, 0.f, 1.f) * PI) * 210 * (Id ? 0.95f : 1.f);
+		Spin += Dt * (Id ? -70 : 70);
+		if (World && FMath::FRand() < Dt * 7) World->Burst(GetActorLocation() + FVector(0, 0, Lift + 20), FMath::FRand() < 0.5f ? FLinearColor(1.f, 0.84f, 0.42f) : FLinearColor(1.f, 0.95f, 0.75f), 3);
+	}
+	else Spin = FMath::FInterpTo(Spin, 0.f, Dt, 6.f);
+	Model->SetRelativeRotation(FRotator(0, Spin, 0));
+	Model->SetRelativeLocation(FVector(0, 0, -GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() + Lift + FMath::Abs(FMath::Sin(WalkT)) * Stride * 0.08f));
 	if (Head) Head->SetRelativeRotation(FRotator(FMath::Sin(TailT * 0.4f) * 3, FMath::Sin(TailT * 0.23f) * 6, 0));
 	TailT += Dt * (2.f + Speed / 80.f);
 	for (int32 I = 0; I < TailJoints.Num(); I++)

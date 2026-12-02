@@ -160,6 +160,7 @@ void APBDGameMode::StoryTick(float Dt)
 		}
 	}
 	else if (OnDais < 2) bDaisWarned = false;
+	NightTick(Dt);
 }
 
 void APBDGameMode::PickUp(APBDCat* C, int32 Item)
@@ -189,6 +190,7 @@ void APBDGameMode::PickUp(APBDCat* C, int32 Item)
 		C->Carry = It.Kind;
 		S->Burst(At, CreamCol, 12);
 		S->Toast(It.Kind == TEXT("key") ? FString::Printf(TEXT("%s picked up the tower key!"), *Name)
+			: It.Kind == TEXT("gkey") ? FString::Printf(TEXT("%s found a giant golden key!"), *Name)
 			: FString::Printf(TEXT("%s found Mother Pip's basket! Bring it back to the market."), *Name));
 	}
 	else if (!C->bToldFull)
@@ -220,6 +222,7 @@ void APBDGameMode::Interact(APBDCat* C)
 {
 	APBDGameState* S = GS();
 	if (!S || Cats.Num() != 2) return;
+	if (S->InCine()) return;
 	if (S->InDialog()) { AdvanceDialog(); return; }
 	const FPBDLevel& L = S->Level;
 	for (int32 I = 0; I < L.Npcs.Num(); I++)
@@ -227,6 +230,7 @@ void APBDGameMode::Interact(APBDCat* C)
 	const TArray<FIntPoint> Levers = LeverTiles();
 	for (int32 I = 0; I < Levers.Num(); I++)
 		if (FVector::Dist2D(FPBDLevel::TileCentre(Levers[I].X, Levers[I].Y), C->GetActorLocation()) < 125) { PullLever(I); return; }
+	if (TryPadlock(C)) return;
 	C->TryPullUp();
 }
 
@@ -302,7 +306,7 @@ void APBDGameMode::OpenDialog(int32 Index, APBDCat* C)
 	}
 	const TMap<FString, int32> State = {
 		{ TEXT("pieces"), S->Pieces }, { TEXT("basket"), S->bBasket }, { TEXT("justDelivered"), bJustDelivered },
-		{ TEXT("doorOpen"), S->TowerDoorOpen() }, { TEXT("night"), 0 }, { TEXT("ch3"), 0 }, { TEXT("race"), 0 },
+		{ TEXT("doorOpen"), S->TowerDoorOpen() }, { TEXT("night"), S->NightStartAt >= 0 }, { TEXT("ch3"), S->bChapter2Done }, { TEXT("race"), 0 },
 		{ TEXT("rope"), 0 }, { TEXT("loft"), 0 }, { TEXT("mill"), 0 }, { TEXT("duckJust"), 0 }, { TEXT("ducks"), 0 } };
 	int32 Variant = 0;
 	for (int32 I = 0; I < N.Talk.Num(); I++) if (WhenTrue(N.Talk[I].When, State)) { Variant = I; break; }
@@ -326,6 +330,8 @@ void APBDGameMode::AdvanceDialog()
 	if (S->DialogLine < S->DialogLines().Num()) return;
 	const FString Start = S->Level.Npcs.IsValidIndex(S->DialogNpc) ? S->Level.Npcs[S->DialogNpc].Start : FString();
 	S->DialogNpc = -1;
+	// the magpie gives everything back once her padlock is open: the end of chapter 2
+	if (Start == TEXT("ch3") && S->PadlockOpen()) FinishChapter2();
 	if (Start == TEXT("race") || Start == TEXT("rope"))
 		S->Toast(TEXT("This challenge isn't in the Unreal version yet. It's coming soon!"));
 }

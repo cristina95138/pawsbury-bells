@@ -34,11 +34,11 @@ public:
 
 	// 0 = Sunshine, 1 = Daydream; set by the host and sent to the other computer, which builds the cat from it
 	UPROPERTY(Replicated) int32 Id = 0;
-	// what the cat is carrying: "", "key" or "basket"
+	// what the cat is carrying: "", "key", "basket" or "gkey" (a giant key)
 	UPROPERTY(Replicated) FString Carry;
 	bool bToldFull = false;
 	float TestWalk = 0; // seconds left of walking forward on its own (test hook)
-	float CamYaw = 0, CamPitch = -22, CamDist = 345;
+	float CamYaw = 0, CamPitch = -26, CamDist = 345;
 	APBDCat* Partner = nullptr;
 	const FPBDLevel* Level = nullptr;
 
@@ -58,6 +58,7 @@ private:
 	void ShowCarry();
 	void TrackSafeSpot();
 	bool InDialog() const;
+	bool InCine() const;
 	// on the friend's computer: build the cat once the level has loaded there
 	void TrySetupFromGameState();
 	UFUNCTION(Server, Reliable) void ServerUse();
@@ -76,5 +77,5 @@ private:
 
 	FString ShownCarry;
 	FIntPoint SafeTile = FIntPoint(-1, -1);
-	float SafeZ = 0, Stick = 0, JumpBuffer = 0, TailT = 0, WalkT = 0, BaseWalkSpeed = 340;
+	float Spin = 0, SafeZ = 0, Stick = 0, JumpBuffer = 0, TailT = 0, WalkT = 0, BaseWalkSpeed = 340;
 };

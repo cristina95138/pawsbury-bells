@@ -13,6 +13,10 @@ struct FPBDNpc { FString Name, Kind, Quest, Start; int32 X = 0, Y = 0; TArray<FP
 struct FPBDItem { int32 X = 0, Y = 0; FString Kind; };
 struct FPBDCatLook { FString Name; FLinearColor Body, Dark, Light, Scarf; };
 struct FPBDZone { FString Name, Sub; };
+// a raft shuttling along a column of water: tile X, from Z0 to Z1, with its own timing offset
+struct FPBDRaft { int32 X = 0; float Z0 = 0, Z1 = 0, Phase = 0; };
+// a watchdog of the night watch walking a loop (or back and forth along two points)
+struct FPBDGuard { TArray<FVector2D> Path; float Speed = 1; };
 
 struct FPBDLevel
 {
@@ -27,6 +31,16 @@ struct FPBDLevel
 	TArray<FPBDNpc> Npcs;
 	TArray<FPBDCatLook> Cats;
 	TMap<TCHAR, FLinearColor> PlateColours;
+	// chapter 2, the night at the Old Keep
+	TArray<FPBDRaft> Rafts;
+	TArray<FPBDGuard> Guards;
+	TArray<FIntPoint> KeepSpawn, Docks;
+	FString SightBlock;
+	float RaftH = 0.12f, RaftSpeed = 1.1f, RaftPause = 1.6f, ViewLen = 3.3f, ViewAng = 0.62f;
+	// where a raft is (in tiles) T seconds into the night, as raftPos() in the web version
+	FVector2D RaftPos(int32 I, float T) const;
+	// where a watchdog is (in tiles) and which way it faces (Unreal yaw, degrees), as guardState()
+	FVector2D GuardPos(int32 I, float T, float& Yaw) const;
 	float Gravity = 12.5f, JumpV = 3.7f, Step = 0.21f, LedgeH = 0.9f, FenceH = 0.45f, CrateH = 0.84f, WallH = 1.4f, BackReach = 1.f;
 
 	bool Load(FString& OutError);

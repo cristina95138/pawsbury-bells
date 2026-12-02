@@ -109,7 +109,9 @@ void APBDGameMode::SaveNow()
 		P.CamYaw.Add(C->CamYaw);
 	}
 	P.PlaySeconds = PlaySeconds + (float)(GetWorld()->GetTimeSeconds() - StartedAt);
-	P.Version = 2;
+	P.Version = 3;
+	P.bNight = S->NightStartAt >= 0;
+	P.bChapter2Done = S->bChapter2Done;
 	P.Pieces = S->Pieces;
 	P.Fish = S->Fish;
 	P.TakenItems = S->TakenItems;
@@ -145,6 +147,10 @@ void APBDGameMode::Restore(const FPBDProgress& P)
 	S->bBasket = P.bBasket;
 	S->bLeversDone = P.bLeversDone;
 	S->bChapter1Done = P.bChapter1Done;
+	S->bChapter2Done = P.bChapter2Done;
+	// after the bell: straight into the night (if it was saved mid-magic, the night starts in a moment)
+	if (P.bChapter1Done) S->BellRungAt = S->GetServerWorldTimeSeconds() - 100;
+	if (P.bNight) S->NightStartAt = S->GetServerWorldTimeSeconds();
 	for (const FIntVector& T : P.TileChanges) S->ChangeTile(T.X, T.Y, (TCHAR)T.Z);
 	// saves from before crates were saved (version 1) start with the crates where they began
 	if (P.Version >= 2) SpawnCrates(P.CrateTiles, P.CrateHomes);
@@ -226,6 +232,11 @@ void APBDGameMode::TestHooks()
 	// -pbdpieces=N starts with N bell pieces (for testing the ending)
 	int32 Pieces = 0;
 	if (FParse::Value(Cmd, TEXT("pbdpieces="), Pieces)) GS()->Pieces = Pieces;
+	// -pbdnight starts after the bell has rung (night falls a moment later)
+	if (FParse::Param(Cmd, TEXT("pbdnight"))) { GS()->Pieces = 3; GS()->bChapter1Done = true; GS()->BellRungAt = GS()->GetServerWorldTimeSeconds() - 100; }
+	// -pbdcarry=KIND gives both cats something to carry
+	FString Carry;
+	if (Cats.Num() == 2 && FParse::Value(Cmd, TEXT("pbdcarry="), Carry)) for (APBDCat* C : Cats) C->Carry = Carry;
 	// -pbdscript=TIME:ACTION;...  with ACTION w (walk on), s (stop), j (jump), u (use) and the cat's number,
 	// for example 0.5:w0;0.8:j0 makes Sunshine walk forward and jump
 	FString Script;
@@ -261,11 +272,12 @@ void APBDGameMode::TestHooks()
 		FTimerHandle T2, T3;
 		GetWorldTimerManager().SetTimer(T3, FTimerDelegate::CreateLambda([this]
 		{
+			if (Cats.Num() != 2) return;
 			const APBDGameState* St = GS();
 			FString Crates;
 			for (TActorIterator<APBDCrate> It(GetWorld()); It; ++It) Crates += FString::Printf(TEXT("%d,%d "), It->Tile.X, It->Tile.Y);
-			UE_LOG(LogTemp, Display, TEXT("PBDSTORY %.1f pieces %d fish %d gates %d levers %d dialog %d/%d quests [%s] done [%s] ch1 %d carry [%s|%s] crates %s"), GetWorld()->GetTimeSeconds(), St->Pieces, St->Fish, St->GatesOpen, St->bLeversDone, St->DialogNpc, St->DialogLine,
-				*FString::Join(St->Quests, TEXT(";")), *FString::Join(St->QuestsDone, TEXT(";")), St->bChapter1Done, *Cats[0]->Carry, *Cats[1]->Carry, *Crates);
+			UE_LOG(LogTemp, Display, TEXT("PBDSTORY %.1f pieces %d fish %d gates %d levers %d dialog %d/%d quests [%s] done [%s] ch1 %d night %.1f seen %d ch2 %d carry [%s|%s] crates %s"), GetWorld()->GetTimeSeconds(), St->Pieces, St->Fish, St->GatesOpen, St->bLeversDone, St->DialogNpc, St->DialogLine,
+				*FString::Join(St->Quests, TEXT(";")), *FString::Join(St->QuestsDone, TEXT(";")), St->bChapter1Done, St->NightTime(), St->GuardsSeeing, St->bChapter2Done, *Cats[0]->Carry, *Cats[1]->Carry, *Crates);
 			for (APBDCat* C : Cats)
 			{
 				const UObject* B = C->GetCharacterMovement()->GetMovementBaseObject();

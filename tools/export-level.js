@@ -37,8 +37,9 @@ const src = [
   statement('MAP'), statement('SPAWNS'), statement('CRATES'), statement('ITEMS'),
   'const ALWAYS = () => true;', line('POND_GATE'), statement('NPCS'), statement('ZONES'), statement('zoneOf'),
   statement('CAT_COL'), statement('PLATE_COL'), statement('SURFACE'),
-  line('BLOCK'), line('SNAG'), statement('MAP_LABELS'),
-  `out = { ALWAYS, DUCKS_TOTAL, W, H, MAP, SPAWNS, CRATES, ITEMS, NPCS, ZONES, zoneOf, CAT_COL, PLATE_COL, SURFACE, BLOCK, SNAG, MAP_LABELS,
+  statement('RAFTS'), line('RAFT_H'), statement('GUARDS'), line('VIEW_LEN'), line('KEEP_GATE'), statement('DOCKS'), statement('RAFT_PHASE'),
+  line('BLOCK'), line('SNAG'), line('SIGHT_BLOCK'), statement('MAP_LABELS'),
+  `out = { RAFTS, RAFT_PHASE, RAFT_H, RAFT_SPEED, RAFT_PAUSE, GUARDS, VIEW_LEN, VIEW_ANG, KEEP_SPAWN, DOCKS, SIGHT_BLOCK, ALWAYS, DUCKS_TOTAL, W, H, MAP, SPAWNS, CRATES, ITEMS, NPCS, ZONES, zoneOf, CAT_COL, PLATE_COL, SURFACE, BLOCK, SNAG, MAP_LABELS,
     physics: { G, JUMP_V, STEP, LEDGE_H, FENCE_H, CRATE_H, WALL_H, BACK_REACH, PIT_H } };`,
 ].join('\n');
 const ctx = { out: null, Set };
@@ -65,6 +66,10 @@ const level = {
   plateColours: d.PLATE_COL,
   labels: d.MAP_LABELS.map(([x, y, name]) => ({ x, y, name })),
   physics: d.physics,
+  // chapter 2, the night at the Old Keep
+  night: { rafts: d.RAFTS.map((r, i) => [r.x, r.z0, r.z1, d.RAFT_PHASE[i]]), raftH: d.RAFT_H, raftSpeed: d.RAFT_SPEED, raftPause: d.RAFT_PAUSE,
+    guards: d.GUARDS.map(g => ({ path: g.path, speed: g.speed })), viewLen: d.VIEW_LEN, viewAng: d.VIEW_ANG,
+    keepSpawn: d.KEEP_SPAWN, docks: d.DOCKS, sightBlock: [...d.SIGHT_BLOCK].join('') },
 };
 const out = path.join(root, 'unreal', 'PawsBeforeDawn', 'Content', 'Data', 'level.json');
 fs.mkdirSync(path.dirname(out), { recursive: true });

@@ -54,6 +54,11 @@ private:
 	bool WhenTrue(const FString& When, const TMap<FString, int32>& State) const;
 	void OpenDialog(int32 Index, APBDCat* C);
 	void AdvanceDialog();
+	// chapter 2 (PBDNight.cpp)
+	void NightTick(float Dt);
+	bool CanSee(const FVector2D& Guard, float Yaw, const APBDCat* C) const;
+	bool TryPadlock(APBDCat* C);
+	void FinishChapter2();
 
 	UPROPERTY() TArray<TObjectPtr<APBDCat>> Cats;
 	UPROPERTY() TObjectPtr<AActor> TitleCamera;
@@ -64,4 +69,6 @@ private:
 	FTimerHandle AutosaveTimer;
 	TMap<int32, float> PushTime, BumpTime, HintUntil;
 	bool bDaisWarned = false;
+	float CaughtT = 0;
+	float LockTurnedAt[2] = { -99, -99 };
 };

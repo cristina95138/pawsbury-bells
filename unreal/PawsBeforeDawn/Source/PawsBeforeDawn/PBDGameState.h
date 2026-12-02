@@ -51,6 +51,15 @@ public:
 	// items that belong to the chapters ported so far
 	bool ItemInPlay(int32 Item) const;
 
+	// --- chapter 2, the night at the Old Keep ---
+	// 0 by day, 1 at night (fading in while the bell's magic plays)
+	float NightAmount() const;
+	// the bell's magic: the cats float up while night falls (everyone stands still)
+	bool InCine() const { return bChapter1Done && NightStartAt < 0; }
+	// seconds since night fell, which sets where the watchdogs and rafts are
+	float NightTime() const { return NightStartAt >= 0 ? GetServerWorldTimeSeconds() - NightStartAt : 0.f; }
+	bool PadlockOpen() const;
+
 	UPROPERTY(Replicated) int32 Pieces = 0;
 	UPROPERTY(Replicated) int32 Fish = 0;
 	UPROPERTY(Replicated) TArray<uint8> TakenItems;
@@ -66,6 +75,10 @@ public:
 	UPROPERTY(Replicated) int32 DialogVariant = 0;
 	UPROPERTY(Replicated) int32 DialogLine = 0;
 	UPROPERTY(Replicated) float BellRungAt = -100;       // server time the bell rang (chapter 1's ending)
+	UPROPERTY(Replicated) float NightStartAt = -1;       // server time night fell (chapter 2 begins)
+	UPROPERTY(Replicated) uint8 GuardsSeeing = 0;        // bit per watchdog that can see a cat
+	UPROPERTY(Replicated) bool bChapter2Done = false;
+	UPROPERTY(Replicated) float Chapter2DoneAt = -100;
 	// every tile the story has changed (opened doors, bridges), as (x, y, new tile)
 	UPROPERTY(ReplicatedUsing = OnRep_Tiles) TArray<FIntVector> TileChanges;
 

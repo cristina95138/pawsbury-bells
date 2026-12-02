@@ -1,7 +1,12 @@
 #include "PBDHUD.h"
+#include "CanvasItem.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
+#include "Fonts/FontMeasure.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Rendering/SlateRenderer.h"
+#include "UObject/ConstructorHelpers.h"
 #include "PBDCat.h"
 #include "PBDGameInstance.h"
 #include "PBDGameState.h"
@@ -10,26 +15,39 @@
 
 namespace
 {
-	const FLinearColor Cream(1, 0.95f, 0.82f), Lilac(0.85f, 0.8f, 0.95f), Gold(1, 0.82f, 0.4f), Coral(1, 0.6f, 0.5f), Sky(0.6f, 0.85f, 1.f);
-	const FLinearColor Ink(0.12f, 0.09f, 0.16f);
+	const FLinearColor Cream(1.f, 0.95f, 0.85f), Soft(0.82f, 0.79f, 0.9f), Gold(1.f, 0.8f, 0.38f), Coral(1.f, 0.52f, 0.42f), Sky(0.6f, 0.84f, 1.f);
+	const FLinearColor Ink(0.09f, 0.07f, 0.13f);
+	FLinearColor Fade(FLinearColor C, float A) { C.A *= A; return C; }
 }
 
-void APBDHUD::Panel(float X, float Y, float W, float H, float Alpha)
+APBDHUD::APBDHUD()
 {
-	DrawRect(FLinearColor(Ink.R, Ink.G, Ink.B, Alpha), X, Y, W, H);
+	static ConstructorHelpers::FObjectFinder<UFont> RobotoF(TEXT("/Engine/EngineFonts/Roboto.Roboto"));
+	Roboto = RobotoF.Object;
 }
 
-void APBDHUD::Centred(const FString& Text, float Y, float Scale, const FLinearColor& Col, bool bPanel)
+FVector2D APBDHUD::Measure(const FString& Text, float Size, bool bBold) const
 {
-	UFont* Font = GEngine->GetLargeFont();
-	float W = 0, H = 0;
-	GetTextSize(Text, W, H, Font, Scale);
-	const float X = (Canvas->ClipX - W) / 2;
-	if (bPanel) Panel(X - 16, Y - 8, W + 32, H + 16, 0.6f * Col.A);
-	DrawText(Text, Col, X, Y, Font, Scale);
+	if (!FSlateApplication::IsInitialized()) return FVector2D(Text.Len() * Size * 0.5f, Size * 1.3f);
+	const FSlateFontInfo Font(Roboto, FMath::Max(6, FMath::RoundToInt(Size)), bBold ? FName(TEXT("Bold")) : FName(TEXT("Regular")));
+	return FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Text, Font);
 }
 
-TArray<FString> APBDHUD::Wrap(const FString& Text, float Width, float Scale) const
+void APBDHUD::Txt(const FString& Text, float X, float Y, float Size, const FLinearColor& Col, bool bBold, EAlign Align)
+{
+	if (Text.IsEmpty() || Col.A <= 0.01f) return;
+	if (Align != EAlign::Left)
+	{
+		const float W = Measure(Text, Size, bBold).X;
+		X -= Align == EAlign::Centre ? W / 2 : W;
+	}
+	const FSlateFontInfo Font(Roboto, FMath::Max(6, FMath::RoundToInt(Size)), bBold ? FName(TEXT("Bold")) : FName(TEXT("Regular")));
+	FCanvasTextItem Item(FVector2D(X, Y), FText::FromString(Text), Font, Col);
+	Item.EnableShadow(FLinearColor(0, 0, 0, 0.6f * Col.A), FVector2D(1.5f, 1.5f) * FMath::Max(1.f, S));
+	Canvas->DrawItem(Item);
+}
+
+TArray<FString> APBDHUD::Wrap(const FString& Text, float Width, float Size, bool bBold) const
 {
 	TArray<FString> Words, Lines;
 	Text.ParseIntoArray(Words, TEXT(" "));
@@ -37,187 +55,265 @@ TArray<FString> APBDHUD::Wrap(const FString& Text, float Width, float Scale) con
 	for (const FString& W : Words)
 	{
 		const FString Try = Line.IsEmpty() ? W : Line + TEXT(" ") + W;
-		float TW = 0, TH = 0;
-		const_cast<APBDHUD*>(this)->GetTextSize(Try, TW, TH, GEngine->GetLargeFont(), Scale);
-		if (TW > Width && !Line.IsEmpty()) { Lines.Add(Line); Line = W; }
+		if (Measure(Try, Size, bBold).X > Width && !Line.IsEmpty()) { Lines.Add(Line); Line = W; }
 		else Line = Try;
 	}
 	if (!Line.IsEmpty()) Lines.Add(Line);
 	return Lines;
 }
 
-void APBDHUD::DrawTitle(const APBDPlayerController* PC, float S)
+void APBDHUD::Card(float X, float Y, float W, float H, float Alpha, bool bAccent)
+{
+	DrawRect(FLinearColor(0, 0, 0, 0.22f * Alpha), X + 3 * S, Y + 4 * S, W, H);
+	DrawRect(Fade(Ink, Alpha), X, Y, W, H);
+	DrawRect(FLinearColor(1, 1, 1, 0.06f * Alpha), X, Y, W, 1.5f * S);
+	if (bAccent) DrawRect(Fade(Gold, 0.95f * Alpha / 0.78f), X, Y, 4 * S, H);
+}
+
+void APBDHUD::DrawTitle(const APBDPlayerController* PC)
 {
 	if (!bSaveChecked) { SaveInfo = PBDSave::Describe(); bSaveChecked = true; }
-	DrawRect(FLinearColor(0.1f, 0.07f, 0.14f, 0.5f), 0, 0, Canvas->ClipX, Canvas->ClipY);
-	float Y = Canvas->ClipY * 0.14f;
-	Centred(TEXT("Paws Before Dawn"), Y, 3.4f * S, Cream, false);
-	Centred(TEXT("A cozy two-cat adventure"), Y += 96 * S, 1.2f * S, Lilac, false);
-	Y += 80 * S;
+	const float W = Canvas->ClipX, H = Canvas->ClipY, Cx = W / 2;
+	// darken the village behind, more at the top and bottom
+	DrawRect(FLinearColor(0.06f, 0.04f, 0.1f, 0.35f), 0, 0, W, H);
+	DrawRect(FLinearColor(0.06f, 0.04f, 0.1f, 0.35f), 0, 0, W, H * 0.3f);
+	DrawRect(FLinearColor(0.06f, 0.04f, 0.1f, 0.35f), 0, H * 0.78f, W, H * 0.22f);
+
+	float Y = H * 0.13f;
+	Txt(TEXT("Paws Before Dawn"), Cx, Y, 54 * S, Cream, true, EAlign::Centre);
+	DrawRect(Fade(Gold, 0.9f), Cx - 40 * S, Y + 84 * S, 80 * S, 3 * S);
+	Txt(TEXT("A cozy two-cat adventure"), Cx, Y + 96 * S, 17 * S, Soft, false, EAlign::Centre);
+	Y = H * 0.42f;
+
 	if (PC && PC->bTyping)
 	{
-		Centred(TEXT("Join a friend's game"), Y, 1.6f * S, Gold, false);
-		Centred(TEXT("Type the address on your friend's screen, then press Enter"), Y += 60 * S, 1.1f * S, Lilac, false);
-		Centred((PC->Address.IsEmpty() ? FString(TEXT(" ")) : PC->Address) + TEXT("_"), Y += 60 * S, 1.8f * S, Cream, true);
-		Centred(TEXT("Esc to go back"), Y += 90 * S, 1.0f * S, Lilac, false);
+		const float CW = 520 * S, CH = 190 * S;
+		Card(Cx - CW / 2, Y, CW, CH);
+		Txt(TEXT("JOIN A FRIEND'S GAME"), Cx, Y + 22 * S, 13 * S, Gold, true, EAlign::Centre);
+		Txt(TEXT("Type the address on your friend's screen"), Cx, Y + 50 * S, 15 * S, Soft, false, EAlign::Centre);
+		DrawRect(FLinearColor(1, 1, 1, 0.08f), Cx - 180 * S, Y + 88 * S, 360 * S, 48 * S);
+		const bool bBlink = FMath::Fmod(GetWorld()->GetRealTimeSeconds(), 1.0) < 0.6;
+		Txt(PC->Address + (bBlink ? TEXT("|") : TEXT(" ")), Cx, Y + 96 * S, 24 * S, Cream, true, EAlign::Centre);
+		Txt(TEXT("Enter to join   ·   Esc to go back"), Cx, Y + 152 * S, 12 * S, Soft, false, EAlign::Centre);
 	}
 	else
 	{
-		Panel(Canvas->ClipX / 2 - 330 * S, Y - 20 * S, 660 * S, 190 * S, 0.45f);
-		Centred(TEXT("1   Play on this computer (split screen)"), Y, 1.4f * S, Cream, false);
-		Centred(TEXT("2   Host an online game"), Y += 52 * S, 1.4f * S, Cream, false);
-		Centred(TEXT("3   Join a friend's game"), Y += 52 * S, 1.4f * S, Cream, false);
-		Y += 96 * S;
+		const TCHAR* Items[3] = { TEXT("Play on this computer"), TEXT("Host an online game"), TEXT("Join a friend's game") };
+		const TCHAR* Notes[3] = { TEXT("Split screen, one keyboard or two gamepads"), TEXT("You are Sunshine. Your friend joins as Daydream"), TEXT("Type the address your friend sees") };
+		const float CW = 470 * S, RowH = 62 * S;
+		for (int32 I = 0; I < 3; I++)
+		{
+			const float RY = Y + I * (RowH + 10 * S);
+			Card(Cx - CW / 2, RY, CW, RowH, 0.72f, false);
+			DrawRect(Fade(Gold, 0.95f), Cx - CW / 2 + 14 * S, RY + 14 * S, 34 * S, 34 * S);
+			Txt(FString::FromInt(I + 1), Cx - CW / 2 + 31 * S, RY + 17 * S, 18 * S, Ink, true, EAlign::Centre);
+			Txt(Items[I], Cx - CW / 2 + 64 * S, RY + 10 * S, 19 * S, Cream, true);
+			Txt(Notes[I], Cx - CW / 2 + 64 * S, RY + 36 * S, 12 * S, Soft);
+		}
+		Y += 3 * (RowH + 10 * S) + 14 * S;
 		const int32 N = PC ? PC->NewGamePresses : 0;
-		if (N >= 2) Centred(TEXT("Starting a NEW game. Your saved game will be replaced. (Esc to cancel)"), Y, 1.1f * S, Coral, true);
-		else if (N == 1) Centred(TEXT("Press N again to start a new game instead of continuing"), Y, 1.1f * S, Gold, true);
-		else if (!SaveInfo.IsEmpty()) Centred(FString::Printf(TEXT("Continuing your saved game (%s).  N: new game"), *SaveInfo), Y, 1.1f * S, Lilac, true);
-		else Centred(TEXT("A new adventure. The game saves as you play."), Y, 1.1f * S, Lilac, true);
-		Centred(TEXT("Esc to quit"), Canvas->ClipY - 60 * S, 1.0f * S, Lilac, false);
+		if (N >= 2) Txt(TEXT("Starting a NEW game: your saved game will be replaced.   Esc to cancel"), Cx, Y, 14 * S, Coral, true, EAlign::Centre);
+		else if (N == 1) Txt(TEXT("Press N again to start a new game instead of continuing"), Cx, Y, 14 * S, Gold, false, EAlign::Centre);
+		else if (!SaveInfo.IsEmpty()) Txt(FString::Printf(TEXT("Continuing your saved game  ·  %s  ·  N for a new game"), *SaveInfo), Cx, Y, 14 * S, Soft, false, EAlign::Centre);
+		else Txt(TEXT("A new adventure. The game saves as you play."), Cx, Y, 14 * S, Soft, false, EAlign::Centre);
+		Txt(TEXT("Esc to quit"), Cx, H - 40 * S, 12 * S, Soft, false, EAlign::Centre);
 	}
 	const UPBDGameInstance* GI = GetGameInstance() ? Cast<UPBDGameInstance>(GetGameInstance()) : nullptr;
-	if (GI && !GI->Notice.IsEmpty()) Centred(GI->Notice, Canvas->ClipY - 130 * S, 1.1f * S, Coral, true);
+	if (GI && !GI->Notice.IsEmpty())
+	{
+		const float NW = Measure(GI->Notice, 15 * S).X + 48 * S;
+		Card(Cx - NW / 2, H - 110 * S, NW, 42 * S);
+		Txt(GI->Notice, Cx, H - 99 * S, 15 * S, Coral, false, EAlign::Centre);
+	}
 }
 
-void APBDHUD::DrawDialog(const APBDGameState* GS, float S)
+void APBDHUD::DrawDialog(const APBDGameState* GS)
 {
 	const TArray<FString>& Lines = GS->DialogLines();
 	if (!Lines.IsValidIndex(GS->DialogLine) || !GS->Level.Npcs.IsValidIndex(GS->DialogNpc)) return;
-	const float W = FMath::Min(Canvas->ClipX - 40 * S, 900 * S), X = (Canvas->ClipX - W) / 2;
-	const float Scale = 1.15f * S;
-	const TArray<FString> Wrapped = Wrap(Lines[GS->DialogLine], W - 48 * S, Scale);
-	const float LineH = 30 * S, H = 70 * S + Wrapped.Num() * LineH + 30 * S, Y = Canvas->ClipY - H - 24 * S;
-	Panel(X, Y, W, H, 0.82f);
-	DrawRect(FLinearColor(Gold.R, Gold.G, Gold.B, 0.9f), X, Y, W, 4 * S);
-	DrawText(GS->Level.Npcs[GS->DialogNpc].Name, Gold, X + 24 * S, Y + 16 * S, GEngine->GetLargeFont(), 1.25f * S);
-	for (int32 I = 0; I < Wrapped.Num(); I++) DrawText(Wrapped[I], Cream, X + 24 * S, Y + 58 * S + I * LineH, GEngine->GetLargeFont(), Scale);
-	const FString More = GS->DialogLine + 1 < Lines.Num() ? TEXT("F / Enter / Space: next") : TEXT("F / Enter / Space: done");
-	float MW = 0, MH = 0;
-	GetTextSize(More, MW, MH, GEngine->GetLargeFont(), 0.85f * S);
-	DrawText(More, Lilac, X + W - MW - 20 * S, Y + H - MH - 10 * S, GEngine->GetLargeFont(), 0.85f * S);
+	const float W = FMath::Min(Canvas->ClipX - 40 * S, 860 * S), X = (Canvas->ClipX - W) / 2;
+	const float Size = 18 * S, LineH = Size * 1.45f;
+	const TArray<FString> Wrapped = Wrap(Lines[GS->DialogLine], W - 56 * S, Size);
+	const float H = 58 * S + Wrapped.Num() * LineH + 34 * S, Y = Canvas->ClipY - H - 22 * S;
+	Card(X, Y, W, H, 0.86f);
+	Txt(GS->Level.Npcs[GS->DialogNpc].Name, X + 28 * S, Y + 16 * S, 16 * S, Gold, true);
+	for (int32 I = 0; I < Wrapped.Num(); I++) Txt(Wrapped[I], X + 28 * S, Y + 50 * S + I * LineH, Size, Cream);
+	// progress dots, and how to continue
+	const int32 Count = Lines.Num();
+	for (int32 I = 0; I < Count; I++)
+		DrawRect(I == GS->DialogLine ? Gold : FLinearColor(1, 1, 1, 0.25f), X + 28 * S + I * 14 * S, Y + H - 20 * S, 8 * S, 4 * S);
+	Txt(GS->DialogLine + 1 < Count ? TEXT("F / Enter  ›  next") : TEXT("F / Enter  ›  done"), X + W - 22 * S, Y + H - 28 * S, 12 * S, Soft, false, EAlign::Right);
 }
 
-void APBDHUD::DrawWorldLabels(const APBDGameState* GS, const APBDCat* Cat, float S)
+void APBDHUD::DrawWorldLabels(const APBDGameState* GS, const APBDCat* Cat)
 {
 	const FVector Eye = Cat->GetActorLocation();
 	// villagers' names when a cat is near
 	for (const FPBDNpc& N : GS->Level.Npcs)
 	{
-		const FVector At = FPBDLevel::TileCentre(N.X, N.Y, GS->Level.SurfaceOf(GS->Level.At(N.X, N.Y)) * PBD_TILE + 130);
-		if (FVector::Dist2D(At, Eye) > 450) continue;
+		const FVector At = FPBDLevel::TileCentre(N.X, N.Y, GS->Level.SurfaceOf(GS->Level.At(N.X, N.Y)) * PBD_TILE + 135);
+		const float D = FVector::Dist2D(At, Eye);
+		if (D > 420 || GS->InDialog()) continue;
 		const FVector P = Project(At);
-		if (P.Z <= 0) continue;
-		float W = 0, H = 0;
-		GetTextSize(N.Name, W, H, GEngine->GetLargeFont(), 0.85f * S);
-		Panel(P.X - W / 2 - 8 * S, P.Y - 4 * S, W + 16 * S, H + 8 * S, 0.5f);
-		DrawText(N.Name, Cream, P.X - W / 2, P.Y, GEngine->GetLargeFont(), 0.85f * S);
-		if (FVector::Dist2D(At, Eye) < 140 && !GS->InDialog())
-			DrawText(TEXT("F: talk"), Gold, P.X - 24 * S, P.Y + H + 6 * S, GEngine->GetLargeFont(), 0.8f * S);
+		if (P.Z <= 0 || P.Y < 70 * S) continue;
+		const float A = FMath::Clamp((420 - D) / 120, 0.f, 1.f);
+		const FVector2D Sz = Measure(N.Name, 13 * S, true);
+		Card(P.X - Sz.X / 2 - 10 * S, P.Y - 4 * S, Sz.X + 20 * S, Sz.Y + 8 * S, 0.7f * A, false);
+		Txt(N.Name, P.X, P.Y, 13 * S, Fade(Cream, A), true, EAlign::Centre);
+		if (D < 140) Txt(TEXT("F  talk"), P.X, P.Y + Sz.Y + 8 * S, 11 * S, Gold, true, EAlign::Centre);
 	}
-	// a twinkling star over the next goal
+	// a red "!" over a watchdog that has spotted a cat
+	if (GS->NightStartAt >= 0)
+		for (int32 G = 0; G < GS->Level.Guards.Num(); G++)
+		{
+			if (!((GS->GuardsSeeing >> G) & 1)) continue;
+			float Yaw = 0;
+			const FVector2D Gp = GS->Level.GuardPos(G, GS->NightTime(), Yaw);
+			const FVector P = Project(FVector(Gp.X * PBD_TILE, Gp.Y * PBD_TILE, 150));
+			if (P.Z > 0) Txt(TEXT("!"), P.X, P.Y - 40 * S, 40 * S, Coral, true, EAlign::Centre);
+		}
+	// a marker over the next goal, with how far away it is
 	FVector2D Goal;
 	GS->Objective(Goal);
-	if (Goal.X >= 0)
-	{
-		const FIntPoint T(FMath::RoundToInt(Goal.X), FMath::RoundToInt(Goal.Y));
-		const FVector At(Goal.X * PBD_TILE, Goal.Y * PBD_TILE, GS->Level.SurfaceOf(GS->Level.At(T.X, T.Y)) * PBD_TILE + 160);
-		const FVector P = Project(At);
-		if (P.Z > 0 && P.X > 0 && P.Y > 0 && P.X < Canvas->ClipX && P.Y < Canvas->ClipY)
-		{
-			const float R = (10 + FMath::Sin(GetWorld()->GetTimeSeconds() * 5) * 2) * S;
-			DrawRect(FLinearColor(Gold.R, Gold.G, Gold.B, 0.9f), P.X - R / 2, P.Y - R / 2, R, R);
-			DrawText(TEXT("*"), Gold, P.X - 9 * S, P.Y - 30 * S, GEngine->GetLargeFont(), 1.8f * S);
-			const int32 Metres = FMath::RoundToInt(FVector::Dist2D(At, Eye) / PBD_TILE);
-			DrawText(FString::Printf(TEXT("%d m"), Metres), Cream, P.X - 14 * S, P.Y + 12 * S, GEngine->GetLargeFont(), 0.75f * S);
-		}
-	}
+	if (Goal.X < 0) return;
+	const FIntPoint T(FMath::RoundToInt(Goal.X), FMath::RoundToInt(Goal.Y));
+	const FVector At(Goal.X * PBD_TILE, Goal.Y * PBD_TILE, GS->Level.SurfaceOf(GS->Level.At(T.X, T.Y)) * PBD_TILE + 160);
+	const FVector P = Project(At);
+	if (P.Z <= 0 || P.X < 0 || P.Y < 0 || P.X > Canvas->ClipX || P.Y > Canvas->ClipY) return;
+	const float Pulse = 1 + FMath::Sin(GetWorld()->GetTimeSeconds() * 4) * 0.12f, R = 7 * S * Pulse;
+	DrawRect(FLinearColor(0, 0, 0, 0.35f), P.X - R - 2 * S, P.Y - R - 2 * S, 2 * R + 4 * S, 2 * R + 4 * S);
+	DrawRect(Gold, P.X - R, P.Y - R, 2 * R, 2 * R);
+	Txt(FString::Printf(TEXT("%d m"), FMath::RoundToInt(FVector::Dist2D(At, Eye) / PBD_TILE)), P.X, P.Y + R + 4 * S, 11 * S, Cream, true, EAlign::Centre);
+}
+
+void APBDHUD::DrawEnding(const FString& Head, const FString& Line, float Since)
+{
+	const float A = FMath::Clamp(Since < 1 ? Since : (9 - Since) / 1.5f, 0.f, 1.f);
+	const float Y = Canvas->ClipY * 0.3f;
+	DrawRect(FLinearColor(Ink.R, Ink.G, Ink.B, 0.62f * A), 0, Y - 26 * S, Canvas->ClipX, 128 * S);
+	DrawRect(Fade(Gold, 0.9f * A), 0, Y - 26 * S, Canvas->ClipX, 2 * S);
+	DrawRect(Fade(Gold, 0.9f * A), 0, Y + 100 * S, Canvas->ClipX, 2 * S);
+	Txt(Head, Canvas->ClipX / 2, Y - 8 * S, 13 * S, Fade(Gold, A), true, EAlign::Centre);
+	// as big as fits: split screen halves are narrow
+	float Size = 30 * S;
+	const float Width = Measure(Line, Size, true).X;
+	if (Width > Canvas->ClipX - 48 * S) Size *= (Canvas->ClipX - 48 * S) / Width;
+	Txt(Line, Canvas->ClipX / 2, Y + 18 * S + (30 * S - Size) / 2, Size, Fade(Cream, A), true, EAlign::Centre);
 }
 
 void APBDHUD::DrawHUD()
 {
 	Super::DrawHUD();
 	const APBDGameState* GS = GetWorld()->GetGameState<APBDGameState>();
-	if (!GS) return;
-	const float S = Canvas->ClipY / 720.f;
+	if (!GS || !Roboto) return;
+	S = Canvas->ClipY / 720.f;
+	const float W = Canvas->ClipX, H = Canvas->ClipY;
 	if (!GS->LoadError.IsEmpty())
 	{
-		Centred(GS->LoadError, Canvas->ClipY * 0.45f, 1.2f * S, Coral, true);
+		Txt(GS->LoadError, W / 2, H * 0.45f, 16 * S, Coral, true, EAlign::Centre);
 		return;
 	}
 	const APBDPlayerController* PC = Cast<APBDPlayerController>(GetOwningPlayerController());
 	if (GS->Mode == EPBDMode::Title)
 	{
-		DrawTitle(PC, S);
+		DrawTitle(PC);
 		return;
 	}
 	const APBDCat* Cat = PC ? PC->MyCat() : nullptr;
 	if (!Cat || !Cat->Level)
 	{
-		Centred(TEXT("Joining..."), Canvas->ClipY * 0.45f, 1.6f * S, Cream, true);
+		Txt(TEXT("Joining..."), W / 2, H * 0.45f, 22 * S, Cream, true, EAlign::Centre);
 		return;
 	}
 	const double Now = GetWorld()->GetTimeSeconds();
-	DrawWorldLabels(GS, Cat, S);
+	const float ServerNow = GS->GetServerWorldTimeSeconds();
+	const float Since1 = ServerNow - GS->BellRungAt, Since2 = ServerNow - GS->Chapter2DoneAt;
+	const bool bEnding = (GS->bChapter1Done && Since1 >= 0 && Since1 < 9) || (GS->bChapter2Done && Since2 >= 0 && Since2 < 9);
+	const bool bTalking = GS->InDialog();
+	DrawWorldLabels(GS, Cat);
 
-	// the area's name as a cat walks into it
+	// the area's name, top centre, as a cat walks into it
 	const FIntPoint T = Cat->Tile();
 	const int32 Zone = GS->Level.ZoneAt(T.X, T.Y);
 	if (Zone != LastZone && GS->Level.ZoneNames.IsValidIndex(Zone)) { LastZone = Zone; ZoneShownAt = Now; }
-	if (Now - ZoneShownAt < 3.2 && GS->Level.ZoneNames.IsValidIndex(LastZone))
+	const float ZoneAge = (float)(Now - ZoneShownAt);
+	if (ZoneAge < 3.4f && GS->Level.ZoneNames.IsValidIndex(LastZone) && !bEnding)
 	{
-		const float A = (float)FMath::Clamp((3.2 - (Now - ZoneShownAt)) / 0.6, 0.0, 1.0);
-		Centred(GS->Level.ZoneNames[LastZone].Name, 40 * S, 1.7f * S, FLinearColor(1, 0.95f, 0.82f, A), true);
-		Centred(GS->Level.ZoneNames[LastZone].Sub, 92 * S, 1.0f * S, FLinearColor(0.85f, 0.8f, 0.95f, A), false);
+		const float A = FMath::Clamp(FMath::Min(ZoneAge / 0.4f, (3.4f - ZoneAge) / 0.7f), 0.f, 1.f);
+		Txt(GS->Level.ZoneNames[LastZone].Name, W / 2, 30 * S, 30 * S, Fade(Cream, A), true, EAlign::Centre);
+		DrawRect(Fade(Gold, 0.9f * A), W / 2 - 28 * S, 74 * S, 56 * S, 2 * S);
+		Txt(GS->Level.ZoneNames[LastZone].Sub, W / 2, 82 * S, 14 * S, Fade(Soft, A), false, EAlign::Centre);
 	}
 
 	// bell pieces and fish, top left
-	Panel(12 * S, 12 * S, 250 * S, 62 * S, 0.5f);
-	DrawText(FString::Printf(TEXT("Bell pieces  %d / 3"), GS->Pieces), Gold, 24 * S, 18 * S, GEngine->GetLargeFont(), 1.0f * S);
-	DrawText(FString::Printf(TEXT("Fish treats  %d / %d"), GS->Fish, GS->FishTotal()), Sky, 24 * S, 44 * S, GEngine->GetLargeFont(), 1.0f * S);
-
-	// a quest starting or finishing
-	if (Now < GS->PopupUntil)
 	{
+		const FString Bell = FString::Printf(TEXT("%d/3"), GS->Pieces), Fish = FString::Printf(TEXT("%d/%d"), GS->Fish, GS->FishTotal());
+		const float Lab = 11 * S, Val = 17 * S;
+		const float CW = 22 * S + Measure(TEXT("BELL"), Lab, true).X + 8 * S + Measure(Bell, Val, true).X + 22 * S + Measure(TEXT("FISH"), Lab, true).X + 8 * S + Measure(Fish, Val, true).X + 18 * S;
+		Card(14 * S, 14 * S, CW, 38 * S, 0.7f, false);
+		float X = 30 * S;
+		Txt(TEXT("BELL"), X, 25 * S, Lab, Soft, true); X += Measure(TEXT("BELL"), Lab, true).X + 8 * S;
+		Txt(Bell, X, 21 * S, Val, Gold, true); X += Measure(Bell, Val, true).X + 22 * S;
+		Txt(TEXT("FISH"), X, 25 * S, Lab, Soft, true); X += Measure(TEXT("FISH"), Lab, true).X + 8 * S;
+		Txt(Fish, X, 21 * S, Val, Sky, true);
+	}
+
+	// a quest starting or finishing, under the area name
+	if (Now < GS->PopupUntil && !bEnding)
+	{
+		const float A = FMath::Clamp((float)(GS->PopupUntil - Now) / 0.5f, 0.f, 1.f);
 		const bool bDone = GS->PopupHead.Contains(TEXT("complete"));
-		Centred(GS->PopupHead.ToUpper(), 130 * S, 0.9f * S, bDone ? Gold : Lilac, false);
-		Centred(GS->PopupText, 156 * S, 1.4f * S, Cream, true);
+		const float PW = FMath::Max(Measure(GS->PopupText, 18 * S, true).X, 160 * S) + 56 * S, PY = 112 * S;
+		Card(W / 2 - PW / 2, PY, PW, 62 * S, 0.8f * A);
+		Txt(GS->PopupHead.ToUpper(), W / 2, PY + 10 * S, 11 * S, Fade(bDone ? Gold : Sky, A), true, EAlign::Centre);
+		Txt(GS->PopupText, W / 2, PY + 28 * S, 18 * S, Fade(Cream, A), true, EAlign::Centre);
 	}
 
 	// the host waits for a friend: show the address to give them
 	if (GS->Mode == EPBDMode::Online && GetNetMode() != NM_Client && Cat->Partner && !Cat->Partner->GetController())
 	{
-		Centred(FString::Printf(TEXT("Waiting for your friend.  Your address: %s"), *GS->HostAddress), Canvas->ClipY - 230 * S, 1.2f * S, Gold, true);
-		Centred(TEXT("Same home network: they type this address.  Over the internet: forward UDP port 7777 and give them your public address."), Canvas->ClipY - 190 * S, 0.85f * S, Lilac, false);
+		const FString Addr = FString::Printf(TEXT("Waiting for your friend  ·  your address is %s"), *GS->HostAddress);
+		const float AW = Measure(Addr, 16 * S, true).X + 56 * S, AY = H * 0.6f;
+		Card(W / 2 - AW / 2, AY, AW, 64 * S);
+		Txt(Addr, W / 2, AY + 12 * S, 16 * S, Gold, true, EAlign::Centre);
+		Txt(TEXT("Same home network: they type this.  Internet: forward UDP port 7777 and share your public address."), W / 2, AY + 38 * S, 11 * S, Soft, false, EAlign::Centre);
 	}
 
-	if (GS->InDialog()) DrawDialog(GS, S);
+	if (bTalking) DrawDialog(GS);
 	else
 	{
-		if (Now < GS->ToastUntil)
+		// a message, centred above the bottom bar
+		if (Now < GS->ToastUntil && !bEnding)
 		{
-			const TArray<FString> Lines = Wrap(GS->ToastMsg, Canvas->ClipX - 120 * S, 1.1f * S);
-			for (int32 I = 0; I < Lines.Num(); I++) Centred(Lines[I], Canvas->ClipY - (120 + (Lines.Num() - 1 - I) * 40) * S, 1.1f * S, Cream, true);
+			const float A = FMath::Clamp((float)(GS->ToastUntil - Now) / 0.4f, 0.f, 1.f);
+			const TArray<FString> Lines = Wrap(GS->ToastMsg, FMath::Min(W - 80 * S, 620 * S), 16 * S);
+			float TW = 0;
+			for (const FString& L : Lines) TW = FMath::Max(TW, Measure(L, 16 * S).X);
+			const float TH = Lines.Num() * 23 * S + 20 * S, TY = H - 128 * S - TH;
+			Card(W / 2 - TW / 2 - 22 * S, TY, TW + 44 * S, TH, 0.8f * A, false);
+			for (int32 I = 0; I < Lines.Num(); I++) Txt(Lines[I], W / 2, TY + 10 * S + I * 23 * S, 16 * S, Fade(Cream, A), false, EAlign::Centre);
 		}
-		// the next goal, bottom left; the cat's name and what it carries
+		// the next goal, bottom left
 		FVector2D Goal;
 		const FString Next = GS->Objective(Goal);
-		const TArray<FString> NL = Wrap(TEXT("Next: ") + Next, FMath::Min(Canvas->ClipX - 40 * S, 620 * S), 0.95f * S);
-		const float NY = Canvas->ClipY - (52 + NL.Num() * 26) * S;
-		Panel(12 * S, NY - 8 * S, FMath::Min(Canvas->ClipX - 24 * S, 640 * S), (NL.Num() * 26 + 12) * S, 0.5f);
-		for (int32 I = 0; I < NL.Num(); I++) DrawText(NL[I], Gold, 24 * S, NY + I * 26 * S, GEngine->GetLargeFont(), 0.95f * S);
-		FString Who = Cat->CatName();
-		if (Cat->Carry == TEXT("key")) Who += TEXT("  (carrying the tower key)");
-		else if (Cat->Carry == TEXT("basket")) Who += TEXT("  (carrying Mother Pip's basket)");
-		DrawText(Who, Cat->Id == 0 ? FLinearColor(0.65f, 0.9f, 0.7f) : FLinearColor(1, 0.7f, 0.6f), 16 * S, Canvas->ClipY - 40 * S, GEngine->GetLargeFont(), 1.1f * S);
+		const float NW = FMath::Min(W * 0.62f, 520 * S);
+		const TArray<FString> NL = Wrap(Next, NW - 40 * S, 14 * S);
+		const float NH = 34 * S + NL.Num() * 20 * S, NY = H - NH - 16 * S;
+		Card(14 * S, NY, NW, NH, 0.74f);
+		Txt(TEXT("NEXT"), 30 * S, NY + 9 * S, 10 * S, Gold, true);
+		for (int32 I = 0; I < NL.Num(); I++) Txt(NL[I], 30 * S, NY + 25 * S + I * 20 * S, 14 * S, Cream);
+		// the cat's name and what it carries, bottom right
+		const FLinearColor CatCol = Cat->Id == 0 ? FLinearColor(0.6f, 0.9f, 0.68f) : FLinearColor(1.f, 0.66f, 0.56f);
+		FString Carry;
+		if (Cat->Carry == TEXT("key")) Carry = TEXT("carrying the tower key");
+		else if (Cat->Carry == TEXT("basket")) Carry = TEXT("carrying Mother Pip's basket");
+		else if (Cat->Carry == TEXT("gkey")) Carry = TEXT("carrying a giant golden key");
+		const float RY = H - (Carry.IsEmpty() ? 44 : 60) * S;
+		Txt(Cat->CatName(), W - 22 * S, RY, 17 * S, CatCol, true, EAlign::Right);
+		if (!Carry.IsEmpty()) Txt(Carry, W - 22 * S, RY + 24 * S, 12 * S, Soft, false, EAlign::Right);
 	}
 
-	// chapter 1's ending
-	const float Since = GS->GetServerWorldTimeSeconds() - GS->BellRungAt;
-	if (GS->bChapter1Done && Since >= 0 && Since < 9)
-	{
-		const float A = FMath::Clamp(Since < 1 ? Since : (9 - Since) / 1.5f, 0.f, 1.f);
-		DrawRect(FLinearColor(1.f, 0.9f, 0.6f, 0.18f * A), 0, 0, Canvas->ClipX, Canvas->ClipY);
-		Centred(TEXT("The bell of Pawsbury rings again!"), Canvas->ClipY * 0.3f, 2.0f * S, FLinearColor(1, 0.95f, 0.82f, A), true);
-		Centred(TEXT("Chapter 1 complete"), Canvas->ClipY * 0.3f + 70 * S, 1.3f * S, FLinearColor(Gold.R, Gold.G, Gold.B, A), false);
-	}
+	// chapter endings
+	if (GS->bChapter2Done && Since2 >= 0 && Since2 < 9) DrawEnding(TEXT("CHAPTER 2 COMPLETE"), TEXT("Pawsbury's treasures are home again!"), Since2);
+	else if (GS->bChapter1Done && Since1 >= 0 && Since1 < 9) DrawEnding(TEXT("CHAPTER 1 COMPLETE"), TEXT("The bell of Pawsbury rings again!"), Since1);
 }
