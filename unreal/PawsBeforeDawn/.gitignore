@@ -6,3 +6,4 @@ DerivedDataCache/
 *.sln
 *.VC.db
 .vsconfig
+Build/Windows/FileOpenOrder/
