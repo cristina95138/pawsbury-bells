@@ -1,5 +1,6 @@
 // Shared by every computer in a game. Each computer loads the level and builds the village itself
-// (the same map file is on both), so only the cats and the game's progress travel over the network.
+// (the same map file is on both), so only the cats, the crates and the story's progress travel
+// over the network. The host changes the story; everyone else just shows it.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -31,12 +32,46 @@ public:
 	bool EnsureLevel();
 	bool LevelReady() const { return bBuilt; }
 
-	// a message on everyone's screen (call on the host)
+	// --- called on the host; everyone sees the result ---
 	void Toast(const FString& Msg);
+	void QuestPopup(const FString& Head, const FString& Text);
+	void Burst(const FVector& At, const FLinearColor& Col, int32 Count);
+	void ChangeTile(int32 X, int32 Y, TCHAR C);
+
+	// --- the story so far (chapter 1) ---
+	bool Taken(int32 Item) const { return TakenItems.IsValidIndex(Item) && TakenItems[Item] != 0; }
+	bool HasQuest(const FString& Q) const { return Quests.Contains(Q) || QuestsDone.Contains(Q); }
+	bool TowerDoorOpen() const;
+	bool InDialog() const { return DialogNpc >= 0; }
+	const TArray<FString>& DialogLines() const;
+	// the next goal, and where it is (in tiles)
+	FString Objective(FVector2D& Where) const;
+	// fish there are to find in the chapters ported so far
+	int32 FishTotal() const;
+	// items that belong to the chapters ported so far
+	bool ItemInPlay(int32 Item) const;
+
+	UPROPERTY(Replicated) int32 Pieces = 0;
+	UPROPERTY(Replicated) int32 Fish = 0;
+	UPROPERTY(Replicated) TArray<uint8> TakenItems;
+	UPROPERTY(Replicated) TArray<FString> Quests;
+	UPROPERTY(Replicated) TArray<FString> QuestsDone;
+	UPROPERTY(Replicated) TArray<int32> Talked;
+	UPROPERTY(Replicated) bool bBasket = false;
+	UPROPERTY(Replicated) bool bLeversDone = false;
+	UPROPERTY(Replicated) bool bChapter1Done = false;
+	UPROPERTY(Replicated) TArray<float> LeverPulledAt;   // server time each lever was last pulled
+	UPROPERTY(Replicated) uint8 GatesOpen = 0;           // bit per gate colour: A, B, C, D
+	UPROPERTY(Replicated) int32 DialogNpc = -1;
+	UPROPERTY(Replicated) int32 DialogVariant = 0;
+	UPROPERTY(Replicated) int32 DialogLine = 0;
+	UPROPERTY(Replicated) float BellRungAt = -100;       // server time the bell rang (chapter 1's ending)
+	// every tile the story has changed (opened doors, bridges), as (x, y, new tile)
+	UPROPERTY(ReplicatedUsing = OnRep_Tiles) TArray<FIntVector> TileChanges;
 
 	FPBDLevel Level;
-	FString LoadError, ToastMsg;
-	double ToastUntil = 0;
+	FString LoadError, ToastMsg, PopupHead, PopupText;
+	double ToastUntil = 0, PopupUntil = 0;
 
 	UPROPERTY() TObjectPtr<APBDWorld> World;
 	UPROPERTY(Replicated) EPBDMode Mode = EPBDMode::Title;
@@ -47,6 +82,11 @@ public:
 
 private:
 	UFUNCTION() void OnRep_Progress();
+	UFUNCTION() void OnRep_Tiles();
+	void ApplyTiles();
 	UFUNCTION(NetMulticast, Reliable) void MulticastToast(const FString& Msg);
+	UFUNCTION(NetMulticast, Reliable) void MulticastPopup(const FString& Head, const FString& Text);
+	UFUNCTION(NetMulticast, Unreliable) void MulticastBurst(FVector At, FLinearColor Col, int32 Count);
 	bool bBuilt = false, bTried = false;
+	int32 TilesApplied = 0;
 };

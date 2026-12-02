@@ -1,4 +1,4 @@
-// Sunshine (id 0: small, fits through cat-flaps) and Daydream (id 1: big and strong).
+// Sunshine (id 0: small, fits through cat-flaps) and Daydream (id 1: big and strong, pushes crates).
 // Each cat has its own camera; with two local players the screen splits in two.
 #pragma once
 
@@ -30,9 +30,13 @@ public:
 	void Drive(const FVector2D& Stick, float CamTurn, float CamZoom, float Dt);
 	void PressJump();
 	void PressUse();
+	void PressReset();
 
 	// 0 = Sunshine, 1 = Daydream; set by the host and sent to the other computer, which builds the cat from it
 	UPROPERTY(Replicated) int32 Id = 0;
+	// what the cat is carrying: "", "key" or "basket"
+	UPROPERTY(Replicated) FString Carry;
+	bool bToldFull = false;
 	float TestWalk = 0; // seconds left of walking forward on its own (test hook)
 	float CamYaw = 0, CamPitch = -22, CamDist = 345;
 	APBDCat* Partner = nullptr;
@@ -46,22 +50,31 @@ public:
 	FVector SafeSpot() const;
 	// puts the cat on a tile, standing at height SurfaceZ (Unreal units)
 	void PlaceOn(const FIntPoint& T, float SurfaceZ);
+	// the cat on high ground reaches down and pulls its partner up; false if it can't
+	bool TryPullUp();
 
 private:
-	void BuildModel(APBDWorld* World);
+	void BuildModel();
+	void ShowCarry();
 	void TrackSafeSpot();
-	bool TryPullUp();
+	bool InDialog() const;
 	// on the friend's computer: build the cat once the level has loaded there
 	void TrySetupFromGameState();
 	UFUNCTION(Server, Reliable) void ServerUse();
+	UFUNCTION(Server, Reliable) void ServerReset();
 	bool bSetUp = false;
 
 	UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> Model;
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UBoxComponent> Back;
 	UPROPERTY(VisibleAnywhere) TObjectPtr<USpringArmComponent> Arm;
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UCameraComponent> Camera;
+	UPROPERTY() TObjectPtr<APBDWorld> World;
+	UPROPERTY() TObjectPtr<USceneComponent> CarryRoot;
+	UPROPERTY() TObjectPtr<USceneComponent> Head;
 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> TailJoints;
+	UPROPERTY() TArray<TObjectPtr<USceneComponent>> Legs;
 
+	FString ShownCarry;
 	FIntPoint SafeTile = FIntPoint(-1, -1);
-	float SafeZ = 0, Stick = 0, JumpBuffer = 0, TailT = 0, BaseWalkSpeed = 340;
+	float SafeZ = 0, Stick = 0, JumpBuffer = 0, TailT = 0, WalkT = 0, BaseWalkSpeed = 340;
 };

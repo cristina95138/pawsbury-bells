@@ -78,6 +78,7 @@ void APBDPlayerController::PlayerTick(float Dt)
 		ReadKeys(Sunshine, Me, Dt);
 		ReadKeys(Daydream, Me->Partner, Dt);
 	}
+	if (Me && WasInputKeyJustPressed(EKeys::R)) Me->PressReset();
 	ReadPad(Me, Dt);
 }
 

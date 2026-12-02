@@ -12,8 +12,8 @@ file. So after changing the map in the web game, run this from the repo root:
 
     node tools/export-level.js
 
-The project is plain text (C++ and config files) with no Unreal asset files, so everything in it
-can be read and diffed in git.
+The project is plain text (C++ and config files) apart from one generated material, so nearly
+everything in it can be read and diffed in git.
 
 ## Building and playing
 
@@ -54,8 +54,10 @@ either of you can host next time. The save is `PawsBeforeDawn/Saved/SaveGames/Pa
 |---|---|---|
 | Move | W A S D | arrow keys |
 | Jump | Space | Enter |
-| Use / pull up | F | / |
+| Use: talk, pull a lever, pull up | F | / |
 | Turn camera | Q / E | , / . |
+
+Jump also moves a conversation along. R puts the crates in your area back where they started.
 
 A gamepad also works for each cat (left stick, A to jump, X or B to use, right stick for the camera).
 Online, each player can use either set of keys. Esc goes back to the title screen.
@@ -67,18 +69,35 @@ Online, each player can use either set of keys. Esc goes back to the title scree
   ledges and roofs, and Sunshine squeezing through cat-flaps that Daydream can't fit through.
 - Falling into a pit or an alley puts the cat back where it last stood safely.
 - Split screen with a camera for each cat, and area names as you enter them.
-- Online play between two computers, and saving. For now the save holds where the cats are;
-  the story's progress will be added to it as the chapters are ported.
+- Online play between two computers, and saving.
+- **Chapter 1, The Bell of Pawsbury**: Barley's quest for the three bell pieces, all the
+  villagers with their lines (read from the web game, so they stay in step), fish treats, the
+  pressure stones and their gates, crates for Daydream to push (and to sink into the brook as a
+  bridge; R puts this area's crates back), the two levers and the portcullis, the tower key and
+  door, Mother Pip's basket, and ringing the bell together. A star marks the next goal.
 
-Still to come: the villagers and their quests, collectibles, pressure stones and gates, crates,
-the night chapter, and the later chapters' machines. Until the story is ported, the gates stand
-open so the whole village can be explored.
+Still to come: chapter 1's three side challenges (the rooftop race, the bunting carry and the
+granary hoist), sound, the map, and chapters 2 to 6. The gates to later chapters stand open, so
+the whole village can be explored.
+
+## How it looks
+
+Everything is built from the engine's basic shapes, painted with one material,
+`Content/Materials/M_PBD.uasset`, that adds gentle colour variation (so grass, stone and cobbles
+aren't flat), gloss and glow. It is made by `tools/make-materials.py`; run that again only if the
+material changes:
+
+    "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "<repo>\unreal\PawsBeforeDawn\PawsBeforeDawn.uproject" -run=pythonscript -script="<repo>/tools/make-materials.py" -unattended
+
+(Use forward slashes in the script path.) The sky has volumetric clouds, lamp posts give warm
+light, and a post-process pass adds bloom, soft shading in corners and a slight vignette.
 
 ## Test hooks
 
 For checking the game from the command line: `-pbdat=X,Y` starts the cats on a tile,
 `-pbdyaw=DEG` and `-pbdpitch=DEG` aim the cameras, `-pbdwalk=SEC` walks Sunshine forward, and
-`-pbdshot=FILE` saves a screenshot after 8 seconds and quits. `-pbdlocal` skips the title screen,
+`-pbdshot=FILE` saves a screenshot after 8 seconds and quits. `-pbdnosave` leaves your saved game
+alone, `-pbdpieces=N` starts with N bell pieces, `-pbdlocal` skips the title screen,
 `-pbdscript=0.5:w0;0.6:j0` runs timed actions (walk, stop, jump, use), and `-pbdquit=SEC` logs both
 cats twice a second and quits. To test online play on one PC, start one copy with the map URL
 `/Engine/Maps/Entry?listen?pbdmode=host` and a second with `127.0.0.1`.

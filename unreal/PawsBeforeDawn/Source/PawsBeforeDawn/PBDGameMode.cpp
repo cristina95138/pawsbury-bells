@@ -7,7 +7,9 @@
 #include "SocketSubsystem.h"
 #include "TimerManager.h"
 #include "UnrealClient.h"
+#include "EngineUtils.h"
 #include "PBDCat.h"
+#include "PBDCrate.h"
 #include "PBDHUD.h"
 #include "PBDPlayerController.h"
 #include "PBDWorld.h"
@@ -18,6 +20,13 @@ APBDGameMode::APBDGameMode()
 	PlayerControllerClass = APBDPlayerController::StaticClass();
 	HUDClass = APBDHUD::StaticClass();
 	GameStateClass = APBDGameState::StaticClass();
+	PrimaryActorTick.bCanEverTick = true;
+}
+
+void APBDGameMode::Tick(float Dt)
+{
+	Super::Tick(Dt);
+	if (Mode != EPBDMode::Title) StoryTick(Dt);
 }
 
 void APBDGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
@@ -61,9 +70,11 @@ void APBDGameMode::BeginPlay()
 	Cats[0]->Partner = Cats[1];
 	Cats[1]->Partner = Cats[0];
 
+	S->TakenItems.SetNumZeroed(Level.Items.Num());
 	FPBDProgress Saved;
 	const bool bContinue = !bNewGame && PBDSave::Read(Saved);
 	if (bContinue) Restore(Saved);
+	else SpawnCrates(Level.Crates, Level.Crates);
 	StartedAt = GetWorld()->GetTimeSeconds();
 
 	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It) TakeCat(It->Get());
@@ -98,6 +109,19 @@ void APBDGameMode::SaveNow()
 		P.CamYaw.Add(C->CamYaw);
 	}
 	P.PlaySeconds = PlaySeconds + (float)(GetWorld()->GetTimeSeconds() - StartedAt);
+	P.Version = 2;
+	P.Pieces = S->Pieces;
+	P.Fish = S->Fish;
+	P.TakenItems = S->TakenItems;
+	P.Quests = S->Quests;
+	P.QuestsDone = S->QuestsDone;
+	P.Talked = S->Talked;
+	P.bBasket = S->bBasket;
+	P.bLeversDone = S->bLeversDone;
+	P.bChapter1Done = S->bChapter1Done;
+	P.TileChanges = S->TileChanges;
+	for (TActorIterator<APBDCrate> It(GetWorld()); It; ++It) { P.CrateTiles.Add(It->Tile); P.CrateHomes.Add(It->Home); }
+	for (const APBDCat* C : Cats) P.Carry.Add(C->Carry);
 	S->Progress = P; // the friend's computer gets a copy and saves it too
 	PBDSave::Write(P);
 }
@@ -111,6 +135,21 @@ void APBDGameMode::Restore(const FPBDProgress& P)
 		Cats[I]->SetActorRotation(FRotator(0, P.CamYaw[I], 0));
 	}
 	PlaySeconds = P.PlaySeconds;
+	APBDGameState* S = GS();
+	S->Pieces = P.Pieces;
+	S->Fish = P.Fish;
+	for (int32 I = 0; I < P.TakenItems.Num() && I < S->TakenItems.Num(); I++) S->TakenItems[I] = P.TakenItems[I];
+	S->Quests = P.Quests;
+	S->QuestsDone = P.QuestsDone;
+	S->Talked = P.Talked;
+	S->bBasket = P.bBasket;
+	S->bLeversDone = P.bLeversDone;
+	S->bChapter1Done = P.bChapter1Done;
+	for (const FIntVector& T : P.TileChanges) S->ChangeTile(T.X, T.Y, (TCHAR)T.Z);
+	// saves from before crates were saved (version 1) start with the crates where they began
+	if (P.Version >= 2) SpawnCrates(P.CrateTiles, P.CrateHomes);
+	else SpawnCrates(S->Level.Crates, S->Level.Crates);
+	for (int32 I = 0; I < 2 && I < P.Carry.Num(); I++) Cats[I]->Carry = P.Carry[I];
 }
 
 void APBDGameMode::PreLogin(const FString& Options, const FString& Address, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage)
@@ -184,6 +223,9 @@ void APBDGameMode::TestHooks()
 	else if (FParse::Value(Cmd, TEXT("pbdyaw="), Yaw)) for (APBDCat* C : Cats) { C->CamYaw = Yaw; C->SetActorRotation(FRotator(0, Yaw, 0)); }
 	if (Cats.Num() == 2 && FParse::Value(Cmd, TEXT("pbdpitch="), Pitch)) for (APBDCat* C : Cats) C->CamPitch = Pitch;
 	if (Cats.Num() == 2 && FParse::Value(Cmd, TEXT("pbdwalk="), Walk)) Cats[0]->TestWalk = Walk;
+	// -pbdpieces=N starts with N bell pieces (for testing the ending)
+	int32 Pieces = 0;
+	if (FParse::Value(Cmd, TEXT("pbdpieces="), Pieces)) GS()->Pieces = Pieces;
 	// -pbdscript=TIME:ACTION;...  with ACTION w (walk on), s (stop), j (jump), u (use) and the cat's number,
 	// for example 0.5:w0;0.8:j0 makes Sunshine walk forward and jump
 	FString Script;
@@ -219,6 +261,11 @@ void APBDGameMode::TestHooks()
 		FTimerHandle T2, T3;
 		GetWorldTimerManager().SetTimer(T3, FTimerDelegate::CreateLambda([this]
 		{
+			const APBDGameState* St = GS();
+			FString Crates;
+			for (TActorIterator<APBDCrate> It(GetWorld()); It; ++It) Crates += FString::Printf(TEXT("%d,%d "), It->Tile.X, It->Tile.Y);
+			UE_LOG(LogTemp, Display, TEXT("PBDSTORY %.1f pieces %d fish %d gates %d levers %d dialog %d/%d quests [%s] done [%s] ch1 %d carry [%s|%s] crates %s"), GetWorld()->GetTimeSeconds(), St->Pieces, St->Fish, St->GatesOpen, St->bLeversDone, St->DialogNpc, St->DialogLine,
+				*FString::Join(St->Quests, TEXT(";")), *FString::Join(St->QuestsDone, TEXT(";")), St->bChapter1Done, *Cats[0]->Carry, *Cats[1]->Carry, *Crates);
 			for (APBDCat* C : Cats)
 			{
 				const UObject* B = C->GetCharacterMovement()->GetMovementBaseObject();

@@ -362,11 +362,23 @@
    "x": 7,
    "y": 18,
    "quest": "Find the three bell pieces",
-   "lines": [
-    "Sunshine! Daydream! Thank goodness you two are awake.",
-    "Last night a magpie stole the clapper from the bell of Pawsbury and broke it into three shiny pieces.",
-    "One landed on the Village Green, one in Tansy's garden, and one up in the castle courtyard.",
-    "Bring all three to the bell tower so we can ring it again. Off you go, and stick together!"
+   "start": "",
+   "talk": [
+    {
+     "when": "s.pieces === 3",
+     "lines": [
+      "All three pieces! Off to the bell tower. It is past the market, through the tower door."
+     ]
+    },
+    {
+     "when": "",
+     "lines": [
+      "Sunshine! Daydream! Thank goodness you two are awake.",
+      "Last night a magpie stole the clapper from the bell of Pawsbury and broke it into three shiny pieces.",
+      "One landed on the Village Green, one in Tansy's garden, and one up in the castle courtyard.",
+      "Bring all three to the bell tower so we can ring it again. Off you go, and stick together!"
+     ]
+    }
    ]
   },
   {
@@ -375,10 +387,22 @@
    "x": 13,
    "y": 16,
    "quest": "Carry the bunting to the maypole",
-   "lines": [
-    "Honk! Mind the old pressure stones on the Green. A gate stays open only while something heavy sits on its stone.",
-    "Now, a favour. This festival bunting needs to reach the maypole in Cottage Lane, by the well.",
-    "Hold one end each. Too close and it drags in the mud, too far and it snaps, and do not snag it on lamps or trees!"
+   "start": "rope",
+   "talk": [
+    {
+     "when": "s.rope",
+     "lines": [
+      "Honk! The maypole looks splendid. Want to carry another string? Off you go!"
+     ]
+    },
+    {
+     "when": "",
+     "lines": [
+      "Honk! Mind the old pressure stones on the Green. A gate stays open only while something heavy sits on its stone.",
+      "Now, a favour. This festival bunting needs to reach the maypole in Cottage Lane, by the well.",
+      "Hold one end each. Too close and it drags in the mud, too far and it snaps, and do not snag it on lamps or trees!"
+     ]
+    }
    ]
   },
   {
@@ -387,10 +411,22 @@
    "x": 1,
    "y": 22,
    "quest": "Win the rooftop race",
-   "lines": [
-    "Psst! You two look quick. Fancy a race?",
-    "Along the fence rail, onto the rain barrel, up the woodshed, over the cottage rooftops, then back down to the lane.",
-    "Touch every ring in order. First cat home wins a prize!"
+   "start": "race",
+   "talk": [
+    {
+     "when": "s.race",
+     "lines": [
+      "Back for another go? Ready, steady..."
+     ]
+    },
+    {
+     "when": "",
+     "lines": [
+      "Psst! You two look quick. Fancy a race?",
+      "Along the fence rail, onto the rain barrel, up the woodshed, over the cottage rooftops, then back down to the lane.",
+      "Touch every ring in order. First cat home wins a prize!"
+     ]
+    }
    ]
   },
   {
@@ -399,10 +435,22 @@
    "x": 18,
    "y": 4,
    "quest": "Reach the granary loft",
-   "lines": [
-    "Good day! My granary loft is up there, and the old hoist still works if you put your backs into it.",
-    "One of you stands on the platform. The other works the crank: press when the needle swings through the green!",
-    "At the top, jump across before it sinks back down. I left a little something up there for you."
+   "start": "",
+   "talk": [
+    {
+     "when": "s.loft",
+     "lines": [
+      "Ha! Two cats in my loft. The best mousers in Pawsbury."
+     ]
+    },
+    {
+     "when": "",
+     "lines": [
+      "Good day! My granary loft is up there, and the old hoist still works if you put your backs into it.",
+      "One of you stands on the platform. The other works the crank: press when the needle swings through the green!",
+      "At the top, jump across before it sinks back down. I left a little something up there for you."
+     ]
+    }
    ]
   },
   {
@@ -411,11 +459,17 @@
    "x": 27,
    "y": 15,
    "quest": "",
-   "lines": [
-    "Oh, hello! Did you come through the cat-flap? Sunshine is just the right size for it.",
-    "Daydream, my old crates are far too heavy for little Sunshine, but you can shove them about.",
-    "Push a crate into the brook and it makes a lovely bridge. I saw something shiny glinting on the far bank.",
-    "Mother Pip's egg basket blew over there too. And if a crate gets stuck in a corner, press R."
+   "start": "",
+   "talk": [
+    {
+     "when": "",
+     "lines": [
+      "Oh, hello! Did you come through the cat-flap? Sunshine is just the right size for it.",
+      "Daydream, my old crates are far too heavy for little Sunshine, but you can shove them about.",
+      "Push a crate into the brook and it makes a lovely bridge. I saw something shiny glinting on the far bank.",
+      "Mother Pip's egg basket blew over there too. And if a crate gets stuck in a corner, press R."
+     ]
+    }
    ]
   },
   {
@@ -424,9 +478,28 @@
    "x": 16,
    "y": 7,
    "quest": "Return Mother Pip's basket",
-   "lines": [
-    "Oh, cluck. The wind snatched my egg basket clean off my stall!",
-    "It blew over the wall into Tansy's garden, right across the brook. Bring it back and I'll bake you something nice."
+   "start": "",
+   "talk": [
+    {
+     "when": "s.justDelivered",
+     "lines": [
+      "My basket! Oh, you darlings, not a single egg cracked.",
+      "Here, take this fish pie I baked this morning, with my thanks!"
+     ]
+    },
+    {
+     "when": "s.basket",
+     "lines": [
+      "Cluck cluck! Best market day in years, thanks to you two."
+     ]
+    },
+    {
+     "when": "",
+     "lines": [
+      "Oh, cluck. The wind snatched my egg basket clean off my stall!",
+      "It blew over the wall into Tansy's garden, right across the brook. Bring it back and I'll bake you something nice."
+     ]
+    }
    ]
   },
   {
@@ -435,13 +508,26 @@
    "x": 45,
    "y": 26,
    "quest": "",
-   "lines": [
-    "Oh! Oh dear. You found my nest. And you rang the bell anyway, I heard it all the way down here.",
-    "I only took the clapper because it was SO shiny. Then a thimble, a spoon, three buttons, Mother Pip's best brooch...",
-    "I suppose I could give everything back. If... if you two would visit sometimes? It gets lonely in a cellar.",
-    "You will? Then let me make it up to you. Tonight is the Moonlight Festival, but nobody can light it.",
-    "The Moon Lantern is stuck at the top of the old windmill, past the Whispering Wood. Will you fetch it?",
-    "I have opened the south gate in Cottage Lane for you. Bring the lantern to the beacon on the hilltop!"
+   "start": "ch3",
+   "talk": [
+    {
+     "when": "s.ch3",
+     "lines": [
+      "The Moon Lantern is up at the old windmill, past the Whispering Wood. The south gate in Cottage Lane is open now.",
+      "Carry it to the beacon on the hilltop, together, and the festival can begin!"
+     ]
+    },
+    {
+     "when": "",
+     "lines": [
+      "Oh! Oh dear. You found my nest. And you rang the bell anyway, I heard it all the way down here.",
+      "I only took the clapper because it was SO shiny. Then a thimble, a spoon, three buttons, Mother Pip's best brooch...",
+      "I suppose I could give everything back. If... if you two would visit sometimes? It gets lonely in a cellar.",
+      "You will? Then let me make it up to you. Tonight is the Moonlight Festival, but nobody can light it.",
+      "The Moon Lantern is stuck at the top of the old windmill, past the Whispering Wood. Will you fetch it?",
+      "I have opened the south gate in Cottage Lane for you. Bring the lantern to the beacon on the hilltop!"
+     ]
+    }
    ]
   },
   {
@@ -450,11 +536,17 @@
    "x": 9,
    "y": 29,
    "quest": "Light the Moon Lantern",
-   "lines": [
-    "Evening, cats. Off to the windmill? Then you need to get through my hedge.",
-    "Step on a timer stone and the hedge gate opens, but only while someone stands on it, and for a moment after.",
-    "One of you holds the stone, the other dashes through. There is another stone on the far side to bring the first one across.",
-    "Past the hedge, the mossy rocks are too high to climb. Use the old seesaw: one of you jumps on one end, and up goes the other!"
+   "start": "",
+   "talk": [
+    {
+     "when": "",
+     "lines": [
+      "Evening, cats. Off to the windmill? Then you need to get through my hedge.",
+      "Step on a timer stone and the hedge gate opens, but only while someone stands on it, and for a moment after.",
+      "One of you holds the stone, the other dashes through. There is another stone on the far side to bring the first one across.",
+      "Past the hedge, the mossy rocks are too high to climb. Use the old seesaw: one of you jumps on one end, and up goes the other!"
+     ]
+    }
    ]
   },
   {
@@ -463,10 +555,22 @@
    "x": 37,
    "y": 40,
    "quest": "",
-   "lines": [
-    "You made it to Windmill Hill! The sails have been stuck for weeks, with the Moon Lantern locked up inside.",
-    "Those two treadwheels drive the mill, but they only work if both turn at once. One of you on each, and run!",
-    "Jump to hop off a wheel. When the sails turn, the lantern swings out onto the gallery up top."
+   "start": "",
+   "talk": [
+    {
+     "when": "s.mill",
+     "lines": [
+      "The sails are turning! Bounce up to the gallery on the seesaw and grab that lantern."
+     ]
+    },
+    {
+     "when": "",
+     "lines": [
+      "You made it to Windmill Hill! The sails have been stuck for weeks, with the Moon Lantern locked up inside.",
+      "Those two treadwheels drive the mill, but they only work if both turn at once. One of you on each, and run!",
+      "Jump to hop off a wheel. When the sails turn, the lantern swings out onto the gallery up top."
+     ]
+    }
    ]
   },
   {
@@ -475,12 +579,30 @@
    "x": 54,
    "y": 9,
    "quest": "Bring the ducklings home",
-   "lines": [
-    "Quack! Oh, cats, please help! The pond froze overnight, and my three ducklings are stuck on the little island.",
-    "First you will need to cross the channel. Push that ice block into it to make a bridge.",
-    "Out on the ice, everything slides, you two included! An ice block keeps going until it hits something.",
-    "If one of you stands in its path, it will stop right there. Slide a block into the water by the island and you can walk across.",
-    "Each of you can carry one duckling at a time. Please bring them back to me!"
+   "start": "",
+   "talk": [
+    {
+     "when": "s.duckJust && s.ducks >= 3",
+     "lines": [
+      "All three of my babies, home safe! Oh, thank you, thank you, you wonderful cats!"
+     ]
+    },
+    {
+     "when": "s.duckJust",
+     "lines": [
+      "Quack! One of my little ones, safe and sound. Thank you! The others are still out on the island."
+     ]
+    },
+    {
+     "when": "",
+     "lines": [
+      "Quack! Oh, cats, please help! The pond froze overnight, and my three ducklings are stuck on the little island.",
+      "First you will need to cross the channel. Push that ice block into it to make a bridge.",
+      "Out on the ice, everything slides, you two included! An ice block keeps going until it hits something.",
+      "If one of you stands in its path, it will stop right there. Slide a block into the water by the island and you can walk across.",
+      "Each of you can carry one duckling at a time. Please bring them back to me!"
+     ]
+    }
    ]
   },
   {
@@ -489,12 +611,18 @@
    "x": 56,
    "y": 44,
    "quest": "Restart the clock",
-   "lines": [
-    "Tick... tock... oh, visitors! The great clock struck thirteen and stopped dead. Until it runs again, morning will never come.",
-    "Run on the gear treadle and the drawbridge lowers over the chasm. Stop running and up it goes, so one of you runs while the other crosses.",
-    "Past that, brass platforms swing over the gears. Step on, ride, step off. And mind your paws!",
-    "Up top are two cranks for the clock's hands. Each crank only grips while someone stands on the brass clutch stone by the OTHER crank.",
-    "Set it to six o clock: the short hour hand on 6 and the long minute hand straight up on 12. Then the sun can rise!"
+   "start": "",
+   "talk": [
+    {
+     "when": "",
+     "lines": [
+      "Tick... tock... oh, visitors! The great clock struck thirteen and stopped dead. Until it runs again, morning will never come.",
+      "Run on the gear treadle and the drawbridge lowers over the chasm. Stop running and up it goes, so one of you runs while the other crosses.",
+      "Past that, brass platforms swing over the gears. Step on, ride, step off. And mind your paws!",
+      "Up top are two cranks for the clock's hands. Each crank only grips while someone stands on the brass clutch stone by the OTHER crank.",
+      "Set it to six o clock: the short hour hand on 6 and the long minute hand straight up on 12. Then the sun can rise!"
+     ]
+    }
    ]
   },
   {
@@ -503,10 +631,30 @@
    "x": 13,
    "y": 8,
    "quest": "Open the bell tower door",
-   "lines": [
-    "Hoo! The bell tower is just through this door, but it is locked tight.",
-    "The key fell in the castle courtyard. Its portcullis rises only when BOTH levers here are pulled at the same moment.",
-    "Stand by a lever each and pull together. Then mind the stone ledges inside. They are far too high for one cat alone."
+   "start": "",
+   "talk": [
+    {
+     "when": "s.night",
+     "lines": [
+      "Hoo! Did you see the magic when the bell rang? And did you see that magpie fly off toward the old keep?",
+      "The keep gate east of the castle courtyard opens at night. Mind the night watch. Hide in the tall grass and behind the barrels!",
+      "They say the magpie hid two giant keys for its treasure room. One in the keep yard, one past the flooded cellar."
+     ]
+    },
+    {
+     "when": "s.doorOpen",
+     "lines": [
+      "Hoo! The tower is open. Stand together on the dais beneath the bell once you have all three pieces."
+     ]
+    },
+    {
+     "when": "",
+     "lines": [
+      "Hoo! The bell tower is just through this door, but it is locked tight.",
+      "The key fell in the castle courtyard. Its portcullis rises only when BOTH levers here are pulled at the same moment.",
+      "Stand by a lever each and pull together. Then mind the stone ledges inside. They are far too high for one cat alone."
+     ]
+    }
    ]
   },
   {
@@ -515,10 +663,16 @@
    "x": 27,
    "y": 9,
    "quest": "",
-   "lines": [
-    "Snuffle... visitors in the courtyard? How nice.",
-    "Those ledges? Hop onto your friend's back first, then jump again. Up you go!",
-    "Whoever is on top can reach down and pull the other one up, too. Teamwork!"
+   "start": "",
+   "talk": [
+    {
+     "when": "",
+     "lines": [
+      "Snuffle... visitors in the courtyard? How nice.",
+      "Those ledges? Hop onto your friend's back first, then jump again. Up you go!",
+      "Whoever is on top can reach down and pull the other one up, too. Teamwork!"
+     ]
+    }
    ]
   }
  ],

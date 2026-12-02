@@ -7,7 +7,9 @@
 
 constexpr float PBD_TILE = 100.f;
 
-struct FPBDNpc { FString Name, Kind, Quest; int32 X = 0, Y = 0; TArray<FString> Lines; };
+// one set of lines a villager says; When is a condition on the story, like "s.pieces === 3" (empty = always)
+struct FPBDTalk { FString When; TArray<FString> Lines; };
+struct FPBDNpc { FString Name, Kind, Quest, Start; int32 X = 0, Y = 0; TArray<FPBDTalk> Talk; };
 struct FPBDItem { int32 X = 0, Y = 0; FString Kind; };
 struct FPBDCatLook { FString Name; FLinearColor Body, Dark, Light, Scarf; };
 struct FPBDZone { FString Name, Sub; };

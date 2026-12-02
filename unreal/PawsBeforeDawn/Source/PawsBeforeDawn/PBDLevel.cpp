@@ -61,9 +61,17 @@ bool FPBDLevel::Load(FString& OutError)
 		N.Name = O->GetStringField(TEXT("name"));
 		N.Kind = O->GetStringField(TEXT("kind"));
 		N.Quest = O->GetStringField(TEXT("quest"));
+		N.Start = O->GetStringField(TEXT("start"));
 		N.X = O->GetIntegerField(TEXT("x"));
 		N.Y = O->GetIntegerField(TEXT("y"));
-		for (const TSharedPtr<FJsonValue>& L : O->GetArrayField(TEXT("lines"))) N.Lines.Add(L->AsString());
+		for (const TSharedPtr<FJsonValue>& T : O->GetArrayField(TEXT("talk")))
+		{
+			const TSharedPtr<FJsonObject>& TO = T->AsObject();
+			FPBDTalk Talk;
+			Talk.When = TO->GetStringField(TEXT("when"));
+			for (const TSharedPtr<FJsonValue>& L : TO->GetArrayField(TEXT("lines"))) Talk.Lines.Add(L->AsString());
+			N.Talk.Add(Talk);
+		}
 		Npcs.Add(N);
 	}
 	for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("cats")))

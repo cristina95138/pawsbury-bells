@@ -7,6 +7,7 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "EngineUtils.h"
 #include "Net/UnrealNetwork.h"
+#include "PBDGameMode.h"
 #include "PBDGameState.h"
 #include "PBDWorld.h"
 
@@ -57,12 +58,13 @@ APBDCat::APBDCat()
 	Camera->SetFieldOfView(70);
 }
 
-void APBDCat::Setup(int32 InId, const FPBDLevel& InLevel, APBDWorld* World)
+void APBDCat::Setup(int32 InId, const FPBDLevel& InLevel, APBDWorld* InWorld)
 {
 	if (bSetUp) return;
 	bSetUp = true;
 	Id = InId;
 	Level = &InLevel;
+	World = InWorld;
 	// sizes from the web version: Sunshine's back is 0.41 tiles up, Daydream's 0.5
 	const float R = Id == 0 ? 21 : 26;
 	GetCapsuleComponent()->SetCapsuleSize(R, R);
@@ -79,49 +81,60 @@ void APBDCat::Setup(int32 InId, const FPBDLevel& InLevel, APBDWorld* World)
 	Move->MaxStepHeight = InLevel.Step * PBD_TILE;
 	BaseWalkSpeed = Id == 0 ? 340 : 310;
 	Move->MaxWalkSpeed = BaseWalkSpeed;
-	BuildModel(World);
+	BuildModel();
 }
 
-void APBDCat::BuildModel(APBDWorld* World)
+void APBDCat::BuildModel()
 {
 	const FPBDCatLook& Look = Level->Cats[Id];
-	const FLinearColor Eye = FPBDLevel::Hex(TEXT("#1d1a22")), Nose = FPBDLevel::Hex(TEXT("#d98a9a"));
-	auto Part = [&](USceneComponent* Parent, UStaticMesh* Shape, const FVector& At, const FVector& Size, const FLinearColor& Col, const FRotator& Rot = FRotator::ZeroRotator)
-	{
-		UStaticMeshComponent* M = NewObject<UStaticMeshComponent>(this);
-		M->SetStaticMesh(Shape);
-		M->SetMaterial(0, World->Paint(Col));
-		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		M->SetupAttachment(Parent);
-		M->SetRelativeLocation(At);
-		M->SetRelativeRotation(Rot);
-		M->SetRelativeScale3D(Size / 100.f);
-		M->RegisterComponent();
-		return M;
-	};
+	const FPBDPaint Fur(Look.Body, 0.06f, 0.12f, 0.9f), Belly(Look.Light, 0.04f, 0.12f, 0.9f), Dark(Look.Dark, 0.05f, 0.12f, 0.9f);
+	const FPBDPaint Eye(TEXT("#1d1a22"), 0.f, 0.02f, 0.15f), Shine(TEXT("#ffffff"), 0.f, 0.02f, 0.2f, 1.f), Pink(TEXT("#e7a0ae"), 0.f), Iris(Id == 0 ? TEXT("#7fbf6a") : TEXT("#e8b84a"), 0.f, 0.02f, 0.2f, 0.3f);
+	const FPBDPaint Scarf(Look.Scarf, 0.1f, 0.15f), Whisker(TEXT("#f4f0ea"), 0.f);
 	UStaticMesh* Ball = World->SphereMesh();
 	UStaticMesh* Tube = World->CylinderMesh();
+	auto P = [&](USceneComponent* Parent, UStaticMesh* M, FVector At, FVector Size, const FPBDPaint& Pt, FRotator R = FRotator::ZeroRotator) { return World->Part(this, Parent, M, At, Size, Pt, R); };
+
 	// heights are measured up from the paws; the cat faces +X
-	Part(Model, Ball, FVector(0, 0, 22), FVector(52, 32, 30), Look.Body);
-	Part(Model, Ball, FVector(4, 0, 17), FVector(40, 26, 20), Look.Light);
-	Part(Model, Ball, FVector(27, 0, 36), FVector(30, 30, 27), Look.Body);
-	Part(Model, Ball, FVector(39, 0, 32), FVector(12, 17, 10), Look.Light);
-	Part(Model, Ball, FVector(40, -6.5f, 39), FVector(5, 5, 6), Eye);
-	Part(Model, Ball, FVector(40, 6.5f, 39), FVector(5, 5, 6), Eye);
-	Part(Model, Ball, FVector(43, 0, 34), FVector(3, 4, 3), Nose);
-	Part(Model, World->ConeMesh(), FVector(25, -8, 51), FVector(10, 10, 13), Look.Dark, FRotator(0, 0, -14));
-	Part(Model, World->ConeMesh(), FVector(25, 8, 51), FVector(10, 10, 13), Look.Dark, FRotator(0, 0, 14));
-	for (const FVector2D L : { FVector2D(14, -9), FVector2D(14, 9), FVector2D(-14, -9), FVector2D(-14, 9) })
-		Part(Model, Tube, FVector(L.X, L.Y, 7), FVector(9, 9, 14), Look.Dark);
+	P(Model, Ball, FVector(0, 0, 23), FVector(54, 33, 30), Fur);
+	P(Model, Ball, FVector(4, 0, 18), FVector(40, 26, 20), Belly);
+	P(Model, Ball, FVector(-14, 0, 24), FVector(30, 30, 28), Fur);
+	Head = NewObject<USceneComponent>(this);
+	Head->SetupAttachment(Model);
+	Head->SetRelativeLocation(FVector(26, 0, 36));
+	Head->RegisterComponent();
+	P(Head, Ball, FVector(1, 0, 1), FVector(31, 33, 28), Fur);
+	P(Head, Ball, FVector(10, -6, -4), FVector(12, 13, 11), Belly);
+	P(Head, Ball, FVector(10, 6, -4), FVector(12, 13, 11), Belly);
+	P(Head, Ball, FVector(16, 0, -1), FVector(4, 5, 3.5f), Pink);
+	for (const float S : { -1.f, 1.f })
+	{
+		P(Head, Ball, FVector(12, S * 7, 4), FVector(6, 7, 8), Iris);
+		P(Head, Ball, FVector(14, S * 7, 4), FVector(3.5f, 3, 6.5f), Eye);
+		P(Head, Ball, FVector(15.5f, S * 6, 6), FVector(1.6f, 1.6f, 1.6f), Shine);
+		P(Head, World->ConeMesh(), FVector(-1, S * 9, 16), FVector(12, 10, 14), Fur, FRotator(0, 0, S * 16));
+		P(Head, World->ConeMesh(), FVector(0.5f, S * 9, 15.5f), FVector(7, 5, 9), Pink, FRotator(0, 0, S * 16));
+		for (int32 W = 0; W < 2; W++)
+			P(Head, Tube, FVector(14, S * 12, -3 + W * 2.5f), FVector(0.6f, 0.6f, 12), Whisker, FRotator(0, 0, S * (90 + W * 10 - 5)));
+	}
+	for (const FVector2D L : { FVector2D(15, -9), FVector2D(15, 9), FVector2D(-15, -9), FVector2D(-15, 9) })
+	{
+		USceneComponent* Hip = NewObject<USceneComponent>(this);
+		Hip->SetupAttachment(Model);
+		Hip->SetRelativeLocation(FVector(L.X, L.Y, 15));
+		Hip->RegisterComponent();
+		P(Hip, Tube, FVector(0, 0, -7), FVector(9, 9, 15), Id == 1 ? Dark : Fur);
+		P(Hip, Ball, FVector(1.5f, 0, -14), FVector(11, 10, 6), Belly);
+		Legs.Add(Hip);
+	}
 	if (Id == 0) // Sunshine's tabby stripes
-		for (int32 I = -1; I <= 1; I++) Part(Model, World->CubeMesh(), FVector(I * 12 - 4, 0, 36), FVector(4, 26, 4), Look.Dark);
+		for (int32 I = -1; I <= 1; I++) P(Model, World->CubeMesh(), FVector(I * 11 - 2, 0, 37.5f), FVector(3, 24, 1.5f), Dark);
 	// the scarf: a collar and a loose end
-	Part(Model, Tube, FVector(17, 0, 29), FVector(26, 30, 7), Look.Scarf, FRotator(-55, 0, 0));
-	Part(Model, World->CubeMesh(), FVector(19, 9, 21), FVector(5, 6, 14), Look.Scarf);
+	P(Model, Tube, FVector(17, 0, 29), FVector(27, 31, 7), Scarf, FRotator(-55, 0, 0));
+	P(Model, World->CubeMesh(), FVector(19, 9, 21), FVector(5, 6, 14), Scarf);
 	// the tail, in three pieces that sway
 	USceneComponent* TailRoot = NewObject<USceneComponent>(this);
 	TailRoot->SetupAttachment(Model);
-	TailRoot->SetRelativeLocation(FVector(-24, 0, 24));
+	TailRoot->SetRelativeLocation(FVector(-26, 0, 26));
 	TailRoot->RegisterComponent();
 	USceneComponent* Parent = TailRoot;
 	for (int32 I = 0; I < 3; I++)
@@ -131,10 +144,26 @@ void APBDCat::BuildModel(APBDWorld* World)
 		Joint->SetRelativeLocation(I == 0 ? FVector::ZeroVector : FVector(0, 0, 13));
 		Joint->SetRelativeRotation(FRotator(I == 0 ? 50 : -18, 0, 0));
 		Joint->RegisterComponent();
-		Part(Joint, Tube, FVector(0, 0, 7), FVector(7, 7, 15), I == 2 ? Look.Dark : Look.Body);
+		P(Joint, Tube, FVector(0, 0, 7), FVector(7, 7, 15), I == 2 ? Dark : Fur);
+		P(Joint, Ball, FVector(0, 0, 14), FVector(7, 7, 7), I == 2 ? Dark : Fur);
 		Parent = Joint;
 		TailJoints.Add(Joint);
 	}
+	CarryRoot = NewObject<USceneComponent>(this);
+	CarryRoot->SetupAttachment(Model);
+	CarryRoot->SetRelativeLocation(FVector(-4, 0, 50));
+	CarryRoot->RegisterComponent();
+}
+
+void APBDCat::ShowCarry()
+{
+	// the carried item rides on the cat's back
+	if (ShownCarry == Carry || !World || !CarryRoot) return;
+	TArray<USceneComponent*> Old;
+	CarryRoot->GetChildrenComponents(true, Old);
+	for (USceneComponent* C : Old) C->DestroyComponent();
+	if (!Carry.IsEmpty()) World->ItemModel(this, CarryRoot, Carry);
+	ShownCarry = Carry;
 }
 
 float APBDCat::FeetZ() const
@@ -146,6 +175,12 @@ bool APBDCat::OnPartnersBack() const
 {
 	const UActorComponent* Base = Cast<UActorComponent>(GetCharacterMovement()->GetMovementBaseObject());
 	return Base && Base->GetOwner() == Partner;
+}
+
+bool APBDCat::InDialog() const
+{
+	const APBDGameState* GS = GetWorld()->GetGameState<APBDGameState>();
+	return GS && GS->InDialog();
 }
 
 void APBDCat::Landed(const FHitResult& Hit)
@@ -164,7 +199,8 @@ void APBDCat::Drive(const FVector2D& Input, float CamTurn, float CamZoom, float 
 {
 	CamYaw += CamTurn * 130.f * Dt;
 	CamDist = FMath::Clamp(CamDist + CamZoom * 400.f * Dt, 140.f, 800.f);
-	if (Stick > 0 || Input.IsNearlyZero()) return;
+	// everyone stands still while a villager is talking
+	if (Stick > 0 || Input.IsNearlyZero() || InDialog()) return;
 	const FRotator Yaw(0, CamYaw, 0);
 	AddMovementInput(Yaw.Vector(), Input.Y);
 	AddMovementInput(FRotator(0, CamYaw + 90, 0).Vector(), Input.X);
@@ -172,13 +208,15 @@ void APBDCat::Drive(const FVector2D& Input, float CamTurn, float CamZoom, float 
 
 void APBDCat::PressJump()
 {
+	// jump also moves a conversation along
+	if (InDialog()) { PressUse(); return; }
 	JumpBuffer = 0.15f;
 }
 
 void APBDCat::PressUse()
 {
 	if (!HasAuthority()) { ServerUse(); return; }
-	TryPullUp();
+	if (APBDGameMode* GM = GetWorld()->GetAuthGameMode<APBDGameMode>()) GM->Interact(this);
 }
 
 void APBDCat::ServerUse_Implementation()
@@ -186,10 +224,22 @@ void APBDCat::ServerUse_Implementation()
 	PressUse();
 }
 
+void APBDCat::PressReset()
+{
+	if (!HasAuthority()) { ServerReset(); return; }
+	if (APBDGameMode* GM = GetWorld()->GetAuthGameMode<APBDGameMode>()) GM->ResetCrates(this);
+}
+
+void APBDCat::ServerReset_Implementation()
+{
+	PressReset();
+}
+
 void APBDCat::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME_CONDITION(APBDCat, Id, COND_InitialOnly);
+	DOREPLIFETIME(APBDCat, Carry);
 }
 
 void APBDCat::BeginPlay()
@@ -219,6 +269,7 @@ FVector APBDCat::SafeSpot() const
 bool APBDCat::TryPullUp()
 {
 	// the cat on high ground (a ledge, a roof, the mossy rocks) reaches down for its partner
+	if (!Partner) return false;
 	APBDCat* Up = FeetZ() > Partner->FeetZ() + 50 ? this : Partner->FeetZ() > FeetZ() + 50 ? Partner : nullptr;
 	if (!Up) return false;
 	APBDCat* Low = Up == this ? Partner : this;
@@ -237,7 +288,10 @@ bool APBDCat::TryPullUp()
 	if (Best.X < 0) return false;
 	Low->PlaceOn(Best, Up->FeetZ());
 	if (APBDGameState* GS = GetWorld()->GetGameState<APBDGameState>())
+	{
 		GS->Toast(FString::Printf(TEXT("%s pulls %s up!"), *Up->CatName(), *Low->CatName()));
+		GS->Burst(Low->GetActorLocation(), FLinearColor(1.f, 0.95f, 0.82f), 8);
+	}
 	return true;
 }
 
@@ -267,6 +321,8 @@ void APBDCat::Tick(float Dt)
 	Stick = FMath::Max(0.f, Stick - Dt);
 	if (TestWalk > 0 && Stick <= 0) { TestWalk -= Dt; AddMovementInput(FRotator(0, CamYaw, 0).Vector(), 1); }
 	GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed * (OnPartnersBack() ? 0.45f : 1.f);
+	if (Carry.IsEmpty()) bToldFull = false;
+	ShowCarry();
 
 	if (JumpBuffer > 0)
 	{
@@ -283,9 +339,23 @@ void APBDCat::Tick(float Dt)
 			GS->Toast(FString::Printf(TEXT("Whoops! %s tumbles down and scrambles back up."), *CatName()));
 	}
 	if (HasAuthority()) TrackSafeSpot();
+	// a cat whose player left stops where it is, instead of trotting on the spot
+	if (HasAuthority() && !GetController() && TestWalk <= 0 && !GetVelocity().IsNearlyZero() && GetCharacterMovement()->IsMovingOnGround())
+		GetCharacterMovement()->StopMovementImmediately();
 
-	// the tail sways more when the cat is running
-	TailT += Dt * (2.f + GetVelocity().Size2D() / 80.f);
+	// legs trot, the body bobs and the tail sways more when the cat is running
+	const float Speed = GetVelocity().Size2D();
+	const bool bAir = GetCharacterMovement()->IsFalling();
+	WalkT += Dt * Speed / 22.f;
+	const float Stride = bAir ? 0 : FMath::Clamp(Speed / 300.f, 0.f, 1.f) * 34;
+	for (int32 I = 0; I < Legs.Num(); I++)
+	{
+		const float Phase = (I == 0 || I == 3) ? 0 : PI;
+		Legs[I]->SetRelativeRotation(FRotator(bAir ? (I < 2 ? -30 : 30) : FMath::Sin(WalkT + Phase) * Stride, 0, 0));
+	}
+	Model->SetRelativeLocation(FVector(0, 0, -GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() + FMath::Abs(FMath::Sin(WalkT)) * Stride * 0.08f));
+	if (Head) Head->SetRelativeRotation(FRotator(FMath::Sin(TailT * 0.4f) * 3, FMath::Sin(TailT * 0.23f) * 6, 0));
+	TailT += Dt * (2.f + Speed / 80.f);
 	for (int32 I = 0; I < TailJoints.Num(); I++)
 	{
 		FRotator R = TailJoints[I]->GetRelativeRotation();

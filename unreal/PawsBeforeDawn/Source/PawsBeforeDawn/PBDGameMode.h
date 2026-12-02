@@ -22,6 +22,7 @@ public:
 	APBDGameMode();
 	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
 	virtual void BeginPlay() override;
+	virtual void Tick(float Dt) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void PreLogin(const FString& Options, const FString& Address, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage) override;
 	virtual void PostLogin(APlayerController* NewPlayer) override;
@@ -32,12 +33,27 @@ public:
 	APBDCat* Cat(int32 I) const { return Cats.IsValidIndex(I) ? Cats[I].Get() : nullptr; }
 	void SaveNow();
 
+	// the story (PBDStory.cpp)
+	void Interact(APBDCat* C);
+	void ResetCrates(APBDCat* C);
+
 private:
 	APBDGameState* GS() const { return GetGameState<APBDGameState>(); }
 	void TakeCat(APlayerController* PC);
 	void ShowTitleView(APlayerController* PC);
 	void Restore(const FPBDProgress& P);
 	void TestHooks();
+	void SpawnCrates(const TArray<FIntPoint>& Tiles, const TArray<FIntPoint>& Homes);
+	void StoryTick(float Dt);
+	void PickUp(APBDCat* C, int32 Item);
+	void CompleteQuest(const FString& Quest);
+	bool QuestDone(const FString& Kind) const;
+	bool IsQuestPorted(const FString& Quest) const;
+	TArray<FIntPoint> LeverTiles() const;
+	void PullLever(int32 Index);
+	bool WhenTrue(const FString& When, const TMap<FString, int32>& State) const;
+	void OpenDialog(int32 Index, APBDCat* C);
+	void AdvanceDialog();
 
 	UPROPERTY() TArray<TObjectPtr<APBDCat>> Cats;
 	UPROPERTY() TObjectPtr<AActor> TitleCamera;
@@ -46,4 +62,6 @@ private:
 	float PlaySeconds = 0;
 	double StartedAt = 0;
 	FTimerHandle AutosaveTimer;
+	TMap<int32, float> PushTime, BumpTime, HintUntil;
+	bool bDaisWarned = false;
 };

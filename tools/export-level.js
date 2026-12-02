@@ -35,10 +35,10 @@ function line(firstName) {
 const src = [
   line('W'), line('G'), line('HOIST_TOP'), line('BACK_REACH'), line('MOVE_T'), line('TOWER_DOOR'),
   statement('MAP'), statement('SPAWNS'), statement('CRATES'), statement('ITEMS'),
-  'const ALWAYS = () => true;', statement('NPCS'), statement('ZONES'), statement('zoneOf'),
+  'const ALWAYS = () => true;', line('POND_GATE'), statement('NPCS'), statement('ZONES'), statement('zoneOf'),
   statement('CAT_COL'), statement('PLATE_COL'), statement('SURFACE'),
   line('BLOCK'), line('SNAG'), statement('MAP_LABELS'),
-  `out = { W, H, MAP, SPAWNS, CRATES, ITEMS, NPCS, ZONES, zoneOf, CAT_COL, PLATE_COL, SURFACE, BLOCK, SNAG, MAP_LABELS,
+  `out = { ALWAYS, DUCKS_TOTAL, W, H, MAP, SPAWNS, CRATES, ITEMS, NPCS, ZONES, zoneOf, CAT_COL, PLATE_COL, SURFACE, BLOCK, SNAG, MAP_LABELS,
     physics: { G, JUMP_V, STEP, LEDGE_H, FENCE_H, CRATE_H, WALL_H, BACK_REACH, PIT_H } };`,
 ].join('\n');
 const ctx = { out: null, Set };
@@ -57,8 +57,10 @@ const level = {
   spawns: d.SPAWNS,
   crates: d.CRATES,
   items: d.ITEMS.map(([x, y, kind]) => ({ x, y, kind })),
-  npcs: d.NPCS.map(n => ({ name: n.name, kind: n.kind, x: n.x, y: n.y, quest: n.quest || '',
-    lines: (n.talk[n.talk.length - 1] || { lines: [] }).lines })),
+  // each villager's lines, first matching condition wins; a condition reads the story state, e.g.
+  // "s.pieces === 3" or "s.duckJust && s.ducks >= 3" (empty = always)
+  npcs: d.NPCS.map(n => ({ name: n.name, kind: n.kind, x: n.x, y: n.y, quest: n.quest || '', start: n.start || '',
+    talk: n.talk.map(t => ({ when: t.when === d.ALWAYS ? '' : String(t.when).replace(/^\s*s\s*=>\s*/, '').replace(/DUCKS_TOTAL/g, String(d.DUCKS_TOTAL)), lines: t.lines })) })),
   cats: d.CAT_COL,
   plateColours: d.PLATE_COL,
   labels: d.MAP_LABELS.map(([x, y, name]) => ({ x, y, name })),

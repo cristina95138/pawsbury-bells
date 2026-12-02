@@ -18,7 +18,20 @@ struct FPBDProgress
 	UPROPERTY() TArray<float> CamYaw;
 	UPROPERTY() float PlaySeconds = 0;
 	UPROPERTY() FDateTime SavedAt;
-	// more is added here as chapters are ported: bell pieces, fish, quests, opened gates...
+	// chapter 1
+	UPROPERTY() int32 Pieces = 0;
+	UPROPERTY() int32 Fish = 0;
+	UPROPERTY() TArray<uint8> TakenItems;
+	UPROPERTY() TArray<FString> Quests;
+	UPROPERTY() TArray<FString> QuestsDone;
+	UPROPERTY() TArray<int32> Talked;
+	UPROPERTY() bool bBasket = false;
+	UPROPERTY() bool bLeversDone = false;
+	UPROPERTY() bool bChapter1Done = false;
+	UPROPERTY() TArray<FIntVector> TileChanges;
+	UPROPERTY() TArray<FIntPoint> CrateTiles;
+	UPROPERTY() TArray<FIntPoint> CrateHomes;
+	UPROPERTY() TArray<FString> Carry;
 };
 
 UCLASS()
