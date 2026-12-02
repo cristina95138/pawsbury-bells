@@ -5,12 +5,16 @@
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
-#include "PBDGameMode.h"
+#include "EngineUtils.h"
+#include "Net/UnrealNetwork.h"
+#include "PBDGameState.h"
 #include "PBDWorld.h"
 
 APBDCat::APBDCat()
 {
 	PrimaryActorTick.bCanEverTick = true;
+	bReplicates = true;
+	bAlwaysRelevant = true;
 	bUseControllerRotationYaw = false;
 	UCharacterMovementComponent* Move = GetCharacterMovement();
 	Move->bOrientRotationToMovement = true;
@@ -21,6 +25,8 @@ APBDCat::APBDCat()
 	Move->GroundFriction = 10;
 	Move->PerchRadiusThreshold = 4;
 	Move->SetWalkableFloorAngle(50);
+	// a cat nobody has joined as yet still stands on the ground (and can be stood on)
+	Move->bRunPhysicsWithNoController = true;
 
 	// cats can stand on each other: the capsule itself and a flat plate along the back
 	GetCapsuleComponent()->CanCharacterStepUpOn = ECB_Yes;
@@ -53,6 +59,8 @@ APBDCat::APBDCat()
 
 void APBDCat::Setup(int32 InId, const FPBDLevel& InLevel, APBDWorld* World)
 {
+	if (bSetUp) return;
+	bSetUp = true;
 	Id = InId;
 	Level = &InLevel;
 	// sizes from the web version: Sunshine's back is 0.41 tiles up, Daydream's 0.5
@@ -169,7 +177,43 @@ void APBDCat::PressJump()
 
 void APBDCat::PressUse()
 {
-	if (TryPullUp()) return;
+	if (!HasAuthority()) { ServerUse(); return; }
+	TryPullUp();
+}
+
+void APBDCat::ServerUse_Implementation()
+{
+	PressUse();
+}
+
+void APBDCat::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME_CONDITION(APBDCat, Id, COND_InitialOnly);
+}
+
+void APBDCat::BeginPlay()
+{
+	Super::BeginPlay();
+	TrySetupFromGameState();
+}
+
+void APBDCat::TrySetupFromGameState()
+{
+	if (!bSetUp)
+	{
+		APBDGameState* GS = GetWorld()->GetGameState<APBDGameState>();
+		if (GS && GS->EnsureLevel()) Setup(Id, GS->Level, GS->World);
+	}
+	if (!Partner)
+		for (TActorIterator<APBDCat> It(GetWorld()); It; ++It)
+			if (*It != this) { Partner = *It; break; }
+}
+
+FVector APBDCat::SafeSpot() const
+{
+	if (SafeTile.X < 0) return GetActorLocation();
+	return FPBDLevel::TileCentre(SafeTile.X, SafeTile.Y, SafeZ + GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2);
 }
 
 bool APBDCat::TryPullUp()
@@ -192,8 +236,8 @@ bool APBDCat::TryPullUp()
 	}
 	if (Best.X < 0) return false;
 	Low->PlaceOn(Best, Up->FeetZ());
-	if (APBDGameMode* GM = GetWorld()->GetAuthGameMode<APBDGameMode>())
-		GM->Toast(FString::Printf(TEXT("%s pulls %s up!"), *Up->CatName(), *Low->CatName()));
+	if (APBDGameState* GS = GetWorld()->GetGameState<APBDGameState>())
+		GS->Toast(FString::Printf(TEXT("%s pulls %s up!"), *Up->CatName(), *Low->CatName()));
 	return true;
 }
 
@@ -216,7 +260,8 @@ void APBDCat::TrackSafeSpot()
 void APBDCat::Tick(float Dt)
 {
 	Super::Tick(Dt);
-	if (!Level) return;
+	if (!bSetUp || !Partner) TrySetupFromGameState();
+	if (!Level || !Partner) return;
 	Arm->SetWorldRotation(FRotator(CamPitch, CamYaw, 0));
 	Arm->TargetArmLength = CamDist;
 	Stick = FMath::Max(0.f, Stick - Dt);
@@ -230,14 +275,14 @@ void APBDCat::Tick(float Dt)
 	}
 
 	// fell into a pit or an alley: scramble back up to the last safe spot
-	if (FeetZ() < -150)
+	if (HasAuthority() && FeetZ() < -150)
 	{
 		const FIntPoint T = SafeTile.X >= 0 ? SafeTile : Level->Spawns[Id];
 		PlaceOn(T, SafeTile.X >= 0 ? SafeZ : 0);
-		if (APBDGameMode* GM = GetWorld()->GetAuthGameMode<APBDGameMode>())
-			GM->Toast(FString::Printf(TEXT("Whoops! %s tumbles down and scrambles back up."), *CatName()));
+		if (APBDGameState* GS = GetWorld()->GetGameState<APBDGameState>())
+			GS->Toast(FString::Printf(TEXT("Whoops! %s tumbles down and scrambles back up."), *CatName()));
 	}
-	TrackSafeSpot();
+	if (HasAuthority()) TrackSafeSpot();
 
 	// the tail sways more when the cat is running
 	TailT += Dt * (2.f + GetVelocity().Size2D() / 80.f);

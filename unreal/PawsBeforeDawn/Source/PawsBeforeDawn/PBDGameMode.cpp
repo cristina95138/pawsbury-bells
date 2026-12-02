@@ -1,10 +1,12 @@
 #include "PBDGameMode.h"
+#include "Camera/CameraActor.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/CommandLine.h"
+#include "SocketSubsystem.h"
 #include "TimerManager.h"
 #include "UnrealClient.h"
-#include "GameFramework/CharacterMovementComponent.h"
 #include "PBDCat.h"
 #include "PBDHUD.h"
 #include "PBDPlayerController.h"
@@ -15,25 +17,43 @@ APBDGameMode::APBDGameMode()
 	DefaultPawnClass = nullptr;
 	PlayerControllerClass = APBDPlayerController::StaticClass();
 	HUDClass = APBDHUD::StaticClass();
+	GameStateClass = APBDGameState::StaticClass();
+}
+
+void APBDGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
+{
+	Super::InitGame(MapName, Options, ErrorMessage);
+	const FString M = UGameplayStatics::ParseOption(Options, TEXT("pbdmode"));
+	const TCHAR* Cmd = FCommandLine::Get();
+	FString Unused;
+	if (M == TEXT("host")) Mode = EPBDMode::Online;
+	else if (M == TEXT("local") || FParse::Param(Cmd, TEXT("pbdlocal")) || FParse::Value(Cmd, TEXT("pbdat="), Unused)) Mode = EPBDMode::Local;
+	bNewGame = UGameplayStatics::HasOption(Options, TEXT("pbdnew"));
 }
 
 void APBDGameMode::BeginPlay()
 {
 	Super::BeginPlay();
-	if (!Level.Load(LoadError))
+	APBDGameState* S = GS();
+	S->Mode = Mode;
+	if (!S->EnsureLevel()) return;
+	const FPBDLevel& Level = S->Level;
+
+	if (Mode == EPBDMode::Title)
 	{
-		UE_LOG(LogTemp, Error, TEXT("Paws Before Dawn: %s"), *LoadError);
+		// a view over the village behind the title screen
+		TitleCamera = GetWorld()->SpawnActor<ACameraActor>(FVector(1800, 3600, 900), FRotator(-24, -100, 0));
+		for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It) ShowTitleView(It->Get());
+		TestHooks();
 		return;
 	}
-	World = GetWorld()->SpawnActor<APBDWorld>();
-	World->Build(Level);
 
 	for (int32 I = 0; I < 2; I++)
 	{
-		const FIntPoint S = Level.Spawns[I];
-		const FTransform At(FRotator(0, -90, 0), FPBDLevel::TileCentre(S.X, S.Y, 60));
+		const FIntPoint Sp = Level.Spawns[I];
+		const FTransform At(FRotator(0, -90, 0), FPBDLevel::TileCentre(Sp.X, Sp.Y, 60));
 		APBDCat* C = GetWorld()->SpawnActorDeferred<APBDCat>(APBDCat::StaticClass(), At, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
-		C->Setup(I, Level, World);
+		C->Setup(I, Level, S->World);
 		C->CamYaw = -90; // looking north, as the web version starts
 		C->FinishSpawning(At);
 		Cats.Add(C);
@@ -41,32 +61,99 @@ void APBDGameMode::BeginPlay()
 	Cats[0]->Partner = Cats[1];
 	Cats[1]->Partner = Cats[0];
 
-	// the player who started the game takes Sunshine; a second local player joins as Daydream
-	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
-		if (APlayerController* PC = It->Get()) TakeCat(PC);
-	if (NextPlayer < 2) UGameplayStatics::CreatePlayer(this, 1, true);
+	FPBDProgress Saved;
+	const bool bContinue = !bNewGame && PBDSave::Read(Saved);
+	if (bContinue) Restore(Saved);
+	StartedAt = GetWorld()->GetTimeSeconds();
+
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It) TakeCat(It->Get());
+	if (Mode == EPBDMode::Local) UGameplayStatics::CreatePlayer(this, 1, true);
+	else
+	{
+		bool bCanBindAll = false;
+		S->HostAddress = ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM)->GetLocalHostAddr(*GLog, bCanBindAll)->ToString(false);
+	}
+	GetWorldTimerManager().SetTimer(AutosaveTimer, this, &APBDGameMode::SaveNow, 4.f, true);
 	TestHooks();
-	Toast(TEXT("Sunshine: WASD, Space jump, F use, Q/E turn.   Daydream: arrows, Enter jump, / use, comma and full stop turn."));
+	S->Toast(bContinue ? TEXT("Welcome back! Carrying on where you left off.")
+		: Mode == EPBDMode::Online ? TEXT("Hosting. Tell your friend the address at the top of the screen.")
+		: TEXT("Sunshine: WASD, Space jump, F use, Q/E turn.   Daydream: arrows, Enter jump, / use, comma and full stop turn."));
+}
+
+void APBDGameMode::EndPlay(const EEndPlayReason::Type Reason)
+{
+	SaveNow();
+	Super::EndPlay(Reason);
+}
+
+void APBDGameMode::SaveNow()
+{
+	APBDGameState* S = GS();
+	if (Mode == EPBDMode::Title || Cats.Num() != 2 || !S) return;
+	FPBDProgress P;
+	P.bValid = true;
+	for (const APBDCat* C : Cats)
+	{
+		P.CatPos.Add(C->SafeSpot());
+		P.CamYaw.Add(C->CamYaw);
+	}
+	P.PlaySeconds = PlaySeconds + (float)(GetWorld()->GetTimeSeconds() - StartedAt);
+	S->Progress = P; // the friend's computer gets a copy and saves it too
+	PBDSave::Write(P);
+}
+
+void APBDGameMode::Restore(const FPBDProgress& P)
+{
+	for (int32 I = 0; I < 2; I++)
+	{
+		Cats[I]->SetActorLocation(P.CatPos[I] + FVector(0, 0, 4), false, nullptr, ETeleportType::TeleportPhysics);
+		Cats[I]->CamYaw = P.CamYaw[I];
+		Cats[I]->SetActorRotation(FRotator(0, P.CamYaw[I], 0));
+	}
+	PlaySeconds = P.PlaySeconds;
+}
+
+void APBDGameMode::PreLogin(const FString& Options, const FString& Address, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage)
+{
+	Super::PreLogin(Options, Address, UniqueId, ErrorMessage);
+	if (ErrorMessage.IsEmpty() && GetNumPlayers() >= 2) ErrorMessage = TEXT("This game already has two cats playing.");
 }
 
 void APBDGameMode::PostLogin(APlayerController* NewPlayer)
 {
 	Super::PostLogin(NewPlayer);
-	if (Cats.Num() == 2) TakeCat(NewPlayer);
+	if (Mode == EPBDMode::Title) ShowTitleView(NewPlayer);
+	else if (Cats.Num() == 2)
+	{
+		TakeCat(NewPlayer);
+		if (Mode == EPBDMode::Online && !NewPlayer->IsLocalController())
+			if (APBDCat* C = Cast<APBDCat>(NewPlayer->GetPawn())) GS()->Toast(FString::Printf(TEXT("Your friend joined as %s!"), *C->CatName()));
+	}
+}
+
+void APBDGameMode::Logout(AController* Exiting)
+{
+	if (Mode == EPBDMode::Online && Exiting && !Exiting->IsLocalController() && GS())
+		GS()->Toast(TEXT("Your friend left. They can join again with the same address."));
+	Super::Logout(Exiting);
 }
 
 void APBDGameMode::TakeCat(APlayerController* PC)
 {
 	APBDPlayerController* P = Cast<APBDPlayerController>(PC);
-	if (!P || P->GetPawn() || NextPlayer >= 2) return;
-	P->CatIndex = NextPlayer;
-	P->Possess(Cats[NextPlayer++]);
+	if (!P || P->GetPawn()) return;
+	// the host (or the first player here) is Sunshine; whoever joins next takes the free cat
+	for (APBDCat* C : Cats)
+		if (!C->GetController())
+		{
+			P->Possess(C);
+			return;
+		}
 }
 
-void APBDGameMode::Toast(const FString& Msg)
+void APBDGameMode::ShowTitleView(APlayerController* PC)
 {
-	ToastMsg = Msg;
-	ToastUntil = GetWorld()->GetTimeSeconds() + 3.5 + Msg.Len() / 30.0;
+	if (PC && TitleCamera) PC->SetViewTarget(TitleCamera);
 }
 
 // Command-line hooks for checking the game without playing it by hand:
@@ -76,11 +163,13 @@ void APBDGameMode::Toast(const FString& Msg)
 //   -pbdwalk=SEC    Sunshine walks forward for this long
 //   -pbdscript=...  timed actions, see below
 //   -pbdshot=FILE   save a screenshot after 8 seconds, then quit
+//   -pbdquit=SEC    log both cats every half second and quit after this long (10 with -pbdshot)
 void APBDGameMode::TestHooks()
 {
 	const TCHAR* Cmd = FCommandLine::Get();
+	const FPBDLevel& Level = GS()->Level;
 	FString At;
-	if (FParse::Value(Cmd, TEXT("pbdat="), At, false))
+	if (Cats.Num() == 2 && FParse::Value(Cmd, TEXT("pbdat="), At, false))
 	{
 		TArray<FString> N;
 		At.ParseIntoArray(N, TEXT(","));
@@ -90,14 +179,15 @@ void APBDGameMode::TestHooks()
 			Cats[I]->PlaceOn(T, Level.SurfaceOf(Level.At(T.X, T.Y)) * PBD_TILE);
 		}
 	}
-	float Yaw = 0, Pitch = 0, Walk = 0;
-	if (FParse::Value(Cmd, TEXT("pbdyaw="), Yaw)) for (APBDCat* C : Cats) { C->CamYaw = Yaw; C->SetActorRotation(FRotator(0, Yaw, 0)); }
-	if (FParse::Value(Cmd, TEXT("pbdpitch="), Pitch)) for (APBDCat* C : Cats) C->CamPitch = Pitch;
-	if (FParse::Value(Cmd, TEXT("pbdwalk="), Walk)) Cats[0]->TestWalk = Walk;
+	float Yaw = 0, Pitch = 0, Walk = 0, QuitAfter = 0;
+	if (Cats.Num() != 2) {}
+	else if (FParse::Value(Cmd, TEXT("pbdyaw="), Yaw)) for (APBDCat* C : Cats) { C->CamYaw = Yaw; C->SetActorRotation(FRotator(0, Yaw, 0)); }
+	if (Cats.Num() == 2 && FParse::Value(Cmd, TEXT("pbdpitch="), Pitch)) for (APBDCat* C : Cats) C->CamPitch = Pitch;
+	if (Cats.Num() == 2 && FParse::Value(Cmd, TEXT("pbdwalk="), Walk)) Cats[0]->TestWalk = Walk;
 	// -pbdscript=TIME:ACTION;...  with ACTION w (walk on), s (stop), j (jump), u (use) and the cat's number,
 	// for example 0.5:w0;0.8:j0 makes Sunshine walk forward and jump
 	FString Script;
-	if (FParse::Value(Cmd, TEXT("pbdscript="), Script, false))
+	if (Cats.Num() == 2 && FParse::Value(Cmd, TEXT("pbdscript="), Script, false))
 	{
 		TArray<FString> Steps;
 		Script.ParseIntoArray(Steps, TEXT(";"));
@@ -118,23 +208,28 @@ void APBDGameMode::TestHooks()
 		}
 	}
 	FString Shot;
-	if (FParse::Value(Cmd, TEXT("pbdshot="), Shot))
+	const bool bShot = FParse::Value(Cmd, TEXT("pbdshot="), Shot);
+	if (bShot)
 	{
-		FTimerHandle T1, T2, T3;
+		FTimerHandle T1;
+		GetWorldTimerManager().SetTimer(T1, FTimerDelegate::CreateLambda([Shot] { FScreenshotRequest::RequestScreenshot(Shot, true, false); }), 8.f, false);
+	}
+	if (FParse::Value(Cmd, TEXT("pbdquit="), QuitAfter) || bShot)
+	{
+		FTimerHandle T2, T3;
 		GetWorldTimerManager().SetTimer(T3, FTimerDelegate::CreateLambda([this]
 		{
 			for (APBDCat* C : Cats)
 			{
 				const UObject* B = C->GetCharacterMovement()->GetMovementBaseObject();
-				UE_LOG(LogTemp, Display, TEXT("PBDTRACE %.1f %s pos %.0f,%.0f,%.0f vel %.0f,%.0f mode %d base %s"), GetWorld()->GetTimeSeconds(), *C->CatName(),
-					C->GetActorLocation().X, C->GetActorLocation().Y, C->FeetZ(), C->GetVelocity().X, C->GetVelocity().Y, (int32)C->GetCharacterMovement()->MovementMode, B ? *B->GetName() : TEXT("-"));
+				UE_LOG(LogTemp, Display, TEXT("PBDTRACE %.1f %s pos %.0f,%.0f,%.0f vel %.0f,%.0f mode %d base %s ctrl %s"), GetWorld()->GetTimeSeconds(), *C->CatName(),
+					C->GetActorLocation().X, C->GetActorLocation().Y, C->FeetZ(), C->GetVelocity().X, C->GetVelocity().Y, (int32)C->GetCharacterMovement()->MovementMode,
+					B ? *B->GetName() : TEXT("-"), C->GetController() ? *C->GetController()->GetName() : TEXT("-"));
 			}
 		}), 0.5f, true);
-		GetWorldTimerManager().SetTimer(T1, FTimerDelegate::CreateLambda([Shot] { FScreenshotRequest::RequestScreenshot(Shot, true, false); }), 8.f, false);
 		GetWorldTimerManager().SetTimer(T2, FTimerDelegate::CreateLambda([this]
 		{
-			for (APBDCat* C : Cats) UE_LOG(LogTemp, Display, TEXT("PBD %s at tile %d,%d feet %.1f"), *C->CatName(), C->Tile().X, C->Tile().Y, C->FeetZ());
 			UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
-		}), 10.f, false);
+		}), QuitAfter > 0 ? QuitAfter : 10.f, false);
 	}
 }
