@@ -3,8 +3,9 @@
 A cozy 3D two-cat co-op adventure that runs in the browser. Sunshine and Daydream team up to find
 the pieces of the village bell, sneak into the old keep at night to recover a magpie's stolen
 treasures, cross the Whispering Wood to bring the Moon Lantern from the windmill for the Moonlight
-Festival, climb the Clocktower to restart the clock and bring the morning, and finally rescue Mama Duck's
-ducklings from frozen Frostfall Pond.
+Festival, climb the Clocktower to restart the clock and bring the morning, rescue Mama Duck's
+ducklings from frozen Frostfall Pond, and finally chase Jasper the jackdaw across the Old Town
+rooftops to win back Sunshine's scarf.
 
 Progress is saved in the browser. In an online game both players keep a copy, so either of you
 can continue later.
