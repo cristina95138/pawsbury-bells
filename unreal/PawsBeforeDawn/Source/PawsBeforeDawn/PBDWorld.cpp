@@ -55,7 +55,7 @@ namespace
 	constexpr float T = PBD_TILE;
 	constexpr float PitFloor = -260.f; // the alleys of Old Town, far below the rooftops
 	// tiles the story can change, built so they can be rebuilt
-	bool IsDynamic(TCHAR C) { int32 I; return FString(TEXT("+/YZ~_ABCDXGU")).FindChar(C, I); }
+	bool IsDynamic(TCHAR C) { int32 I; return FString(TEXT("+/YZ~_ABCDXGUV")).FindChar(C, I); }
 	bool Is(TCHAR C, const TCHAR* Set) { int32 I; return FString(Set).FindChar(C, I); }
 }
 
@@ -319,6 +319,8 @@ void APBDWorld::Build(const FPBDLevel& L, APBDGameState* InGS)
 		}
 	for (int32 I = 0; I < L.Npcs.Num(); I++) BuildNpc(L, I);
 	BuildNight(L);
+	BuildWood(L);
+	BuildChallenges(L);
 }
 
 void APBDWorld::ItemModel(AActor* InOwner, USceneComponent* Parent, const FString& Kind)
@@ -342,6 +344,13 @@ void APBDWorld::ItemModel(AActor* InOwner, USceneComponent* Parent, const FStrin
 		Part(InOwner, Parent, Sphere, FVector(-30, 0, 0), FVector(10, 10, 10), FPBDPaint(TEXT("#5fa8ff"), 0.f, 0.02f, 0.1f, 1.5f));
 		Part(InOwner, Parent, Cube, FVector(18, 0, -8), FVector(6, 4, 14), Gold);
 		Part(InOwner, Parent, Cube, FVector(9, 0, -6), FVector(6, 4, 10), Gold);
+	}
+	else if (Kind == TEXT("lantern")) // the Moon Lantern: a glowing lamp in an iron frame
+	{
+		Part(InOwner, Parent, Cube, FVector(0, 0, 0), FVector(20, 20, 24), FPBDPaint(TEXT("#ffe7a0"), 0.f, 0.02f, 0.4f, 10.f));
+		for (const float Z : { -13.f, 13.f }) Part(InOwner, Parent, Cube, FVector(0, 0, Z), FVector(26, 26, 4), Iron);
+		for (const FVector2D K : { FVector2D(-11, -11), FVector2D(-11, 11), FVector2D(11, -11), FVector2D(11, 11) }) Part(InOwner, Parent, Cube, FVector(K.X, K.Y, 0), FVector(3, 3, 26), Iron);
+		Part(InOwner, Parent, Cylinder, FVector(0, 0, 21), FVector(14, 14, 3), Iron, FRotator(0, 0, 90));
 	}
 	else if (Kind == TEXT("key"))
 	{
@@ -552,7 +561,7 @@ void APBDWorld::BuildTile(const FPBDLevel& L, int32 X, int32 Y)
 	case TEXT('m'): TileBox(X, Y, 0, SurfH - 8, Wood); TileBox(X, Y, SurfH - 8, SurfH, DarkWood); break;
 	case TEXT('p'): TileBox(X, Y, 0, SurfH - 20, Plaster); TileBox(X, Y, SurfH - 20, SurfH, Roof); break;
 	case TEXT('q'): case TEXT('l'): TileBox(X, Y, 0, SurfH, Wood); break;
-	case TEXT('s'): case TEXT('w'): case TEXT('u'): case TEXT('k'): TileBox(X, Y, 0, FMath::Max(SurfH, 8.f), Wood); break;
+	case TEXT('s'): case TEXT('w'): case TEXT('u'): TileBox(X, Y, 0, FMath::Max(SurfH, 8.f), Wood); break;
 	case TEXT('>'): TileBox(X, Y, 0, 16, Brass); break;
 	case TEXT('F'): Fence(L, X, Y); break;
 	case TEXT('3'): case TEXT('4'): case TEXT('5'): case TEXT('6'): case TEXT('7'):
@@ -695,6 +704,7 @@ void APBDWorld::BuildTile(const FPBDLevel& L, int32 X, int32 Y)
 		break;
 	}
 	case TEXT('X'): // the keep gate: shut until nightfall
+	case TEXT('V'): // the south gate into the Whispering Wood: shut until chapter 3
 		for (int32 I = -2; I <= 2; I++) Box(P + FVector(-6, I * 20 - 4, 0), P + FVector(6, I * 20 + 4, L.WallH * T + 20), Iron, EPBDCollide::None);
 		for (const float Z : { 30.f, 90.f }) Box(P + FVector(-6, -50, Z), P + FVector(6, 50, Z + 8), Iron, EPBDCollide::None);
 		TileBox(X, Y, 0, L.WallH * T, Iron, EPBDCollide::Hidden);
@@ -709,7 +719,7 @@ void APBDWorld::BuildTile(const FPBDLevel& L, int32 X, int32 Y)
 		Box(P + FVector(-48, -10, 0), P + FVector(48, 34, 40), Brass, EPBDCollide::None);
 		Shape(Cylinder, P + FVector(-30, -30, 8), FVector(70, 70, 14), Brass, EPBDCollide::None, FRotator(0, 70, 0));
 		break;
-	case TEXT('V'): case TEXT('O'): case TEXT('N'): case TEXT('I'):
+	case TEXT('O'): case TEXT('N'): case TEXT('I'):
 		// gates to later chapters: open in this version until those chapters are ported
 		Box(P + FVector(-50, -50, 0), P + FVector(-38, 50, 150), DarkWood, EPBDCollide::Solid);
 		break;
@@ -822,6 +832,8 @@ void APBDWorld::Tick(float Dt)
 	const float Now = GS->GetServerWorldTimeSeconds();
 
 	NightTick(Dt);
+	WoodTick(Dt);
+	ChallengeTick(Dt);
 	// gates slide down into the ground while their stones are held
 	for (int32 I = 0; I < 4; I++) GateAnim[I] = FMath::FInterpTo(GateAnim[I], (GS->GatesOpen >> I) & 1 ? 1.f : 0.f, Dt, 8.f);
 	for (FMover& M : GateParts)
@@ -979,7 +991,8 @@ void APBDWorld::NightTick(float Dt)
 		Paint(Window)->SetScalarParameterValue(TEXT("Emissive"), FMath::Lerp(2.5f, 6.f, N));
 		if (Post)
 		{
-			Post->Settings.AutoExposureBias = FMath::Lerp(0.6f, -0.4f, N);
+			// darker at night (the camera adapts to the dark, so this keeps the night looking like night)
+			Post->Settings.AutoExposureBias = FMath::Lerp(0.6f, -1.2f, N);
 			Post->Settings.bOverride_ColorSaturation = true;
 			Post->Settings.ColorSaturation = FVector4(FMath::Lerp(1.08f, 0.9f, N), FMath::Lerp(1.08f, 0.95f, N), FMath::Lerp(1.08f, 1.1f, N), 1.f);
 		}

@@ -1,6 +1,9 @@
 #include "PBDGameState.h"
 #include "Net/UnrealNetwork.h"
 #include "PBDWorld.h"
+#include "EngineUtils.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "PBDCat.h"
 
 void APBDGameState::BeginPlay()
 {
@@ -32,6 +35,21 @@ void APBDGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
 	DOREPLIFETIME(APBDGameState, GuardsSeeing);
 	DOREPLIFETIME(APBDGameState, bChapter2Done);
 	DOREPLIFETIME(APBDGameState, Chapter2DoneAt);
+	DOREPLIFETIME(APBDGameState, bChapter3Started);
+	DOREPLIFETIME(APBDGameState, HoistH);
+	DOREPLIFETIME(APBDGameState, CrankSpin);
+	DOREPLIFETIME(APBDGameState, bLoftDone);
+	DOREPLIFETIME(APBDGameState, bRaceOn);
+	DOREPLIFETIME(APBDGameState, bRaceDone);
+	DOREPLIFETIME(APBDGameState, RaceGoAt);
+	DOREPLIFETIME(APBDGameState, RaceEndAt);
+	DOREPLIFETIME(APBDGameState, RaceWinner);
+	DOREPLIFETIME(APBDGameState, RaceProg);
+	DOREPLIFETIME(APBDGameState, MillP);
+	DOREPLIFETIME(APBDGameState, LanternState);
+	DOREPLIFETIME(APBDGameState, FestivalAt);
+	DOREPLIFETIME(APBDGameState, bChapter3Done);
+	DOREPLIFETIME(APBDGameState, SeesawKickAt);
 	DOREPLIFETIME(APBDGameState, TileChanges);
 }
 
@@ -138,12 +156,14 @@ bool APBDGameState::ItemInPlay(int32 Item) const
 	// chapter 1 takes place in the six village areas (zones 0 to 5), chapter 2 in the keep and its cellar (6, 7)
 	const int32 Zone = Level.ZoneAt(It.X, It.Y);
 	if (Zone == 6 || Zone == 7) return It.Kind == TEXT("gkey") || It.Kind == TEXT("fish");
+	// chapter 3 takes place in the Whispering Wood and on Windmill Hill (8, 9)
+	if (Zone == 8 || Zone == 9) return It.Kind == TEXT("fish");
 	return Zone >= 0 && Zone <= 5 && (It.Kind == TEXT("piece") || It.Kind == TEXT("key") || It.Kind == TEXT("basket") || It.Kind == TEXT("fish"));
 }
 
 int32 APBDGameState::FishTotal() const
 {
-	int32 N = 1; // Mother Pip's fish pie
+	int32 N = 2; // Mother Pip's fish pie and Pepper's race prize
 	for (int32 I = 0; I < Level.Items.Num(); I++) if (ItemInPlay(I) && Level.Items[I].Kind == TEXT("fish")) N++;
 	return N;
 }
@@ -160,7 +180,27 @@ FString APBDGameState::Objective(FVector2D& Where) const
 		}
 		return false;
 	};
-	if (bChapter2Done) { Where = FVector2D(-1, -1); return TEXT("Chapter 2 is complete! More chapters are on their way to this version."); }
+	if (bChapter3Done) { Where = FVector2D(-1, -1); return TEXT("Chapter 3 is complete! More chapters are on their way to this version."); }
+	if (bChapter3Started)
+	{
+		// follows the web version's chapter 3 hints
+		TArray<const APBDCat*> Cats;
+		for (TActorIterator<APBDCat> It(GetWorld()); It; ++It) Cats.Add(*It);
+		auto All = [&Cats](TFunctionRef<bool(const APBDCat*)> F) { for (const APBDCat* C : Cats) if (!F(C)) return false; return Cats.Num() > 0; };
+		auto Any = [&Cats](TFunctionRef<bool(const APBDCat*)> F) { for (const APBDCat* C : Cats) if (F(C)) return true; return false; };
+		auto TileY = [](const APBDCat* C) { return C->GetActorLocation().Y / PBD_TILE; };
+		auto TileX = [](const APBDCat* C) { return C->GetActorLocation().X / PBD_TILE; };
+		int32 Fox = Level.Npcs.IndexOfByPredicate([](const FPBDNpc& N) { return N.Kind == TEXT("fox"); });
+		if (Any([&](const APBDCat* C) { return TileY(C) < 27.5f; })) { Where = FVector2D(Level.SouthGate); return TEXT("Take the south gate in Cottage Lane into the Whispering Wood"); }
+		if (Fox >= 0 && !Talked.Contains(Fox) && All([&](const APBDCat* C) { return TileY(C) < 34.5f; })) { Where = FVector2D(Level.Npcs[Fox].X, Level.Npcs[Fox].Y); return TEXT("Talk to Juniper the Fox in the Whispering Wood"); }
+		if (Any([&](const APBDCat* C) { return TileY(C) < 34.5f; })) { Where = FVector2D(12, 34); return TEXT("Timer stones: one holds, the other dashes through the hedge gate"); }
+		if (!All([&](const APBDCat* C) { return TileX(C) > 13.5f && TileY(C) > 27.5f && (C->FeetZ() > 150 || TileX(C) > 25.5f); })) { Where = FVector2D(12.5f, 41); return TEXT("Jump on one end of the seesaw to launch your partner onto the rocks"); }
+		if (MillP < 1) { Where = FVector2D(40.5f, 37); return TEXT("Run both treadwheels at the same time to turn the windmill"); }
+		if (LanternState == 1) { Where = FVector2D(Level.LanternSpot); return TEXT("Seesaw up to the windmill gallery for the Moon Lantern"); }
+		Where = FVector2D(Level.Beacon);
+		return TEXT("Carry the Moon Lantern to the hilltop beacon, together");
+	}
+	if (bChapter2Done) { Where = FVector2D(-1, -1); return TEXT("Magnolia is giving everything back..."); }
 	if (bChapter1Done)
 	{
 		if (InCine()) { Where = FVector2D(-1, -1); return TEXT("The bell of Pawsbury rings again..."); }

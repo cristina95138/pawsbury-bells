@@ -95,7 +95,7 @@ bool APBDGameMode::TryPadlock(APBDCat* C)
 	FIntPoint Lock(-1, -1);
 	for (int32 Y = 0; Y < L.H; Y++)
 		for (int32 X = 0; X < L.W; X++)
-			if (L.At(X, Y) == TEXT('G') && FVector::Dist2D(FPBDLevel::TileCentre(X, Y), C->GetActorLocation()) < 150) Lock = FIntPoint(X, Y);
+			if (L.At(X, Y) == TEXT('G') && FVector::Dist2D(FPBDLevel::TileCentre(X, Y), C->GetActorLocation()) < 175) Lock = FIntPoint(X, Y); // a big lock: diagonal neighbours reach it too
 	if (Lock.X < 0) return false;
 	if (C->Carry != TEXT("gkey"))
 	{

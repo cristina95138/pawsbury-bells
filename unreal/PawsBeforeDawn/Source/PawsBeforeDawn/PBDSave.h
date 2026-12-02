@@ -35,6 +35,14 @@ struct FPBDProgress
 	// chapter 2
 	UPROPERTY() bool bNight = false;
 	UPROPERTY() bool bChapter2Done = false;
+	// chapter 3
+	UPROPERTY() bool bChapter3Started = false;
+	UPROPERTY() bool bMillDone = false;
+	UPROPERTY() uint8 LanternState = 0;
+	UPROPERTY() bool bChapter3Done = false;
+	// chapter 1's side challenges
+	UPROPERTY() bool bRaceDone = false;
+	UPROPERTY() bool bLoftDone = false;
 };
 
 UCLASS()

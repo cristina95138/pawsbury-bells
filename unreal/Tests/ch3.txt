@@ -1,0 +1,81 @@
+# Chapter 3, the Moonlight Festival: a full run from the magpie's treasure room, where chapter 2
+# ends. Run with: -pbdlocal -pbdnosave -pbdch3 -pbdat=45,25,44,23 -pbdauto=<this file>
+
+until ch3started=1 15
+log back across the flooded cellar on both rafts, one cat at a time
+goto 0 45,24 45.5,23 46,23
+until raftz1>21.95 15
+goto 0 46,21.9
+until raftz1<20.05 10
+goto 0 46,19 45,18 44,18
+goto 1 45,23 46,23
+until raftz1>21.95 15
+goto 1 46,21.9
+until raftz1<20.05 10
+goto 1 46,19 47,19
+until raftz0>16.95 15
+goto 0 44,17
+until raftz0<15.05 10
+goto 0 44,14 47,14
+goto 1 45,18 44,18
+until raftz0>16.95 15
+goto 1 44,17
+until raftz0<15.05 10
+goto 1 44,14 43,14
+
+log out of the keep past the night watch (starting again if it sees them)
+goretry 1 44,13 43,12 37,12 36,11 36,8 36,7 35,6 33,6 32,8
+goretry 0 45,13 44,12 37,12 36,11 36,7 35,6 34,6 33,6
+
+log through the courtyard, market, green and lane to the south gate
+goto 0 35,6 34,6 25,6 24,6 23,5 17,8 16,11 16,13 15,15 15,19 12,20 7,21 5,24 5,26 6,27 6,28 8,29.4
+goto 1 34,6 25,6 24,6 23,5 17,8 16,11 16,13 16,15 16,19 12,21 7,22 5.2,24 5.2,26 6,27 6,28
+
+log Juniper the Fox
+goto 0 9,30
+talk 0
+
+log the timer stone: Daydream holds it, Sunshine runs through the hedge gate, then holds the far stone
+goto 1 5,29 3,30
+until gateD=1 5
+goto 0 12,32 12,34 12,35 15,35 20,35 21,36
+until gateD=1 5
+goto 1 5,31 11,33 12,34 12,35 13,37
+
+log the seesaw: Daydream lands on one end and launches Sunshine onto the mossy rocks
+goto 0 21,38 14,38 13,40 13,41
+goto 1 11,38 11,40 12,41
+jump 1
+until h0>1.0 3
+goto 0 14.2,41 14,42
+until h0>1.7 3
+log Sunshine pulls Daydream up, and they cross the rocks to Windmill Hill
+goto 1 13,41
+use 0
+until h1>1.7 3
+goto 1 15,41 22,41 28,41 30,41 31,40
+goto 0 20,42 28,42 30,42 31,41
+
+log both treadwheels at once turn the windmill
+goto 0 33,39 34,38.4
+goto 1 40,39 46,38.6 47,38.4
+hold 0 34,35
+hold 1 47,35
+until mill>=1 20
+stop 0
+stop 1
+until lantern=1 3
+
+log the second seesaw bounces Sunshine up to the gallery for the Moon Lantern
+jumpgo 0 34,36 35,36 40,36 42,35
+jumpgo 1 47,38.4 43,37 42,37 42,36
+jump 1
+until h0>1.0 3
+goto 0 42,34 41,34
+until carry0=lantern 5
+
+log both carry the lantern to the beacon on the hilltop
+goto 0 40,34 39,34 37,33 35,31.4 34,31.2
+goto 1 41,37 38,35 34,32 32,31
+until ch3=1 10
+end

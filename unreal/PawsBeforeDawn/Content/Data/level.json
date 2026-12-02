@@ -886,5 +886,66 @@
    ]
   ],
   "sightBlock": "#RHTSLWXQGn"
+ },
+ "challenges": {
+  "raceRings": [
+   [
+    3,
+    24
+   ],
+   [
+    6,
+    25
+   ],
+   [
+    7,
+    25
+   ],
+   [
+    8,
+    24
+   ],
+   [
+    10,
+    24
+   ],
+   [
+    9,
+    22
+   ]
+  ],
+  "raceStart": [
+   [
+    2,
+    23
+   ],
+   [
+    3,
+    22
+   ]
+  ],
+  "hoistTop": 2.3,
+  "loftH": 2.4,
+  "needleGreen": [
+   0.38,
+   0.62
+  ]
+ },
+ "wood": {
+  "southGate": [
+   6,
+   27
+  ],
+  "beacon": [
+   33,
+   30
+  ],
+  "lanternSpot": [
+   41,
+   34
+  ],
+  "timer": 2.4,
+  "launchV": 7.6,
+  "millTime": 6
  }
 }

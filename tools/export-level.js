@@ -37,9 +37,9 @@ const src = [
   statement('MAP'), statement('SPAWNS'), statement('CRATES'), statement('ITEMS'),
   'const ALWAYS = () => true;', line('POND_GATE'), statement('NPCS'), statement('ZONES'), statement('zoneOf'),
   statement('CAT_COL'), statement('PLATE_COL'), statement('SURFACE'),
-  statement('RAFTS'), line('RAFT_H'), statement('GUARDS'), line('VIEW_LEN'), line('KEEP_GATE'), statement('DOCKS'), statement('RAFT_PHASE'),
+  statement('RAFTS'), line('RAFT_H'), statement('GUARDS'), line('VIEW_LEN'), line('KEEP_GATE'), statement('DOCKS'), statement('RAFT_PHASE'), line('SOUTH_GATE'), line('TIMER'), statement('RACE_RINGS'), statement('RACE_START'), statement('NEEDLE_GREEN'),
   line('BLOCK'), line('SNAG'), line('SIGHT_BLOCK'), statement('MAP_LABELS'),
-  `out = { RAFTS, RAFT_PHASE, RAFT_H, RAFT_SPEED, RAFT_PAUSE, GUARDS, VIEW_LEN, VIEW_ANG, KEEP_SPAWN, DOCKS, SIGHT_BLOCK, ALWAYS, DUCKS_TOTAL, W, H, MAP, SPAWNS, CRATES, ITEMS, NPCS, ZONES, zoneOf, CAT_COL, PLATE_COL, SURFACE, BLOCK, SNAG, MAP_LABELS,
+  `out = { RACE_RINGS, RACE_START, HOIST_TOP, LOFT_H, NEEDLE_GREEN, SOUTH_GATE, BEACON, LANTERN_SPOT, TIMER, LAUNCH_V, MILL_TIME, RAFTS, RAFT_PHASE, RAFT_H, RAFT_SPEED, RAFT_PAUSE, GUARDS, VIEW_LEN, VIEW_ANG, KEEP_SPAWN, DOCKS, SIGHT_BLOCK, ALWAYS, DUCKS_TOTAL, W, H, MAP, SPAWNS, CRATES, ITEMS, NPCS, ZONES, zoneOf, CAT_COL, PLATE_COL, SURFACE, BLOCK, SNAG, MAP_LABELS,
     physics: { G, JUMP_V, STEP, LEDGE_H, FENCE_H, CRATE_H, WALL_H, BACK_REACH, PIT_H } };`,
 ].join('\n');
 const ctx = { out: null, Set };
@@ -70,6 +70,10 @@ const level = {
   night: { rafts: d.RAFTS.map((r, i) => [r.x, r.z0, r.z1, d.RAFT_PHASE[i]]), raftH: d.RAFT_H, raftSpeed: d.RAFT_SPEED, raftPause: d.RAFT_PAUSE,
     guards: d.GUARDS.map(g => ({ path: g.path, speed: g.speed })), viewLen: d.VIEW_LEN, viewAng: d.VIEW_ANG,
     keepSpawn: d.KEEP_SPAWN, docks: d.DOCKS, sightBlock: [...d.SIGHT_BLOCK].join('') },
+  // chapter 1's side challenges: the rooftop race and the granary hoist
+  challenges: { raceRings: d.RACE_RINGS, raceStart: d.RACE_START, hoistTop: d.HOIST_TOP, loftH: d.LOFT_H, needleGreen: d.NEEDLE_GREEN },
+  // chapter 3, the Moonlight Festival
+  wood: { southGate: d.SOUTH_GATE, beacon: d.BEACON, lanternSpot: d.LANTERN_SPOT, timer: d.TIMER, launchV: d.LAUNCH_V, millTime: d.MILL_TIME },
 };
 const out = path.join(root, 'unreal', 'PawsBeforeDawn', 'Content', 'Data', 'level.json');
 fs.mkdirSync(path.dirname(out), { recursive: true });

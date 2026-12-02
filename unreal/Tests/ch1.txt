@@ -1,0 +1,90 @@
+# Chapter 1, The Bell of Pawsbury: a full run from a new game (cat 0 Sunshine, cat 1 Daydream).
+# Run: UnrealEditor.exe <uproject> -game -pbdlocal -pbdnosave -pbdauto=<this file>
+
+log Barley's quest
+goto 0 4,20 7,19.1
+talk 0
+expect talked0=1
+
+log first bell piece: Daydream holds the gold stone, Sunshine goes through the gold gate
+go 1 6,21 14,21 16,19 16,17
+goto 0 8,20 14,20 15,18 17,18 17,17
+waitall
+until gateA=1 5
+goto 0 19,17 21,16 22,15
+until pieces>=1 5
+
+log Sunshine holds the pink stone so Daydream can come in through the pink gate
+goto 0 22,18 20,19 20,21 20,23
+goto 1 16,19 17,22 17,23
+until gateC=1 5
+goto 1 18,23 19,22 22,22
+
+log Sunshine squeezes through the cat-flap onto the blue stone; Daydream comes through the blue gate
+goto 0 20,21 20,19 23,18 23,16 25,16 26,18 26,19
+until gateB=1 5
+goto 1 23,22 25,22 25.5,21 26,21
+
+log Daydream pushes a crate into the brook to make a bridge
+hold 1 33,21
+until crates<=2 20
+stop 1
+wait 1
+
+log the second bell piece across the brook, and Mother Pip's basket
+goto 1 31,22 32,24 33,25
+until carry1=basket 5
+goto 0 27,20 29,21 30,21 31,20 33,17 33,16
+until pieces>=2 5
+
+log back out of the garden: Sunshine holds the blue stone for Daydream
+goto 0 33,17 31,20 30,21 29,21 27,20 26,19
+until gateB=1 5
+goto 1 32,23 31,22 30,21 29,21 27,22 25,22 23,22 22,22
+
+log Daydream holds the pink stone while Sunshine leaves through the pink gate, then Sunshine holds the gold stone
+goto 1 20,22 20,23
+goto 0 26,18 25,16 23,16 23,18 21,18 19,21 19,22
+until gateC=1 5
+goto 0 18.5,23 17,23 17,19 16,17
+until gateA=1 5
+goto 1 20,21 20,19 19,17 17,17 17,15 16,14
+
+log Daydream brings Mother Pip her basket
+goto 1 16,12 16,8
+talk 1
+expect carry1=
+
+log both levers in Market Square at once raise the portcullis
+goto 1 20,8 21,5 21,3.2
+goto 0 16,14 16,12 17,11 19,9 21,9
+use 0
+use 1
+until levers=1 3
+
+log onto Daydream's back, then up the castle ledges for the third piece and the key
+goto 1 21,5 23,6 25,6 27,5 28,4
+goto 0 21,8 23,6 25,6 26,5 27,4
+jumpgo 0 28,4
+wait 0.8
+jumpgo 0 29.8,4
+expect h0>0.8
+goto 0 30,3 30,2
+until pieces>=3 5
+goto 0 31.6,2.6 32,3
+until carry0=key 5
+
+log down again, and the key opens the tower door
+goto 1 27,6 27,8
+goto 0 29.3,2.2 28,2 27,4
+goto 0 26,5 25,6 24,6 23,5 14,5 13,6
+hold 0 12,6
+until door=1 8
+stop 1
+stop 0
+
+log into the bell tower; ring the bell together
+goto 0 11,6 9,6 8,6 6,6
+goto 1 26,7 25,6 24,6 23,5 14,5 13,6 11,5.4 9,5 8,5 5,5
+until ch1=1 10
+end

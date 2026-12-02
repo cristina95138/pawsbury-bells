@@ -156,7 +156,8 @@ void APBDCat::BuildModel()
 	}
 	CarryRoot = NewObject<USceneComponent>(this);
 	CarryRoot->SetupAttachment(Model);
-	CarryRoot->SetRelativeLocation(FVector(-4, 0, 50));
+	CarryRoot->SetRelativeLocation(FVector(-4, 0, 46));
+	CarryRoot->SetRelativeScale3D(FVector(0.65f));
 	CarryRoot->RegisterComponent();
 }
 
@@ -199,6 +200,8 @@ void APBDCat::Landed(const FHitResult& Hit)
 	Super::Landed(Hit);
 	// landing on a partner's back sticks for a moment, so a player still holding
 	// the direction does not walk straight off again
+	if (HasAuthority())
+		if (APBDGameMode* GM = GetWorld()->GetAuthGameMode<APBDGameMode>()) GM->OnCatLanded(this, GetVelocity().Z);
 	if (Hit.GetActor() == Partner)
 	{
 		Stick = 0.25f;
@@ -211,10 +214,24 @@ void APBDCat::Drive(const FVector2D& Input, float CamTurn, float CamZoom, float 
 	CamYaw += CamTurn * 130.f * Dt;
 	CamDist = FMath::Clamp(CamDist + CamZoom * 400.f * Dt, 140.f, 800.f);
 	// everyone stands still while a villager is talking
-	if (Stick > 0 || Input.IsNearlyZero() || InDialog() || InCine()) return;
+	const APBDGameState* RGS = GetWorld()->GetGameState<APBDGameState>();
+	if (Stick > 0 || Input.IsNearlyZero() || InDialog() || InCine() || (RGS && RGS->InRaceCountdown())) return;
+	// standing in a treadwheel: run on the spot and turn it, instead of walking off (jump to hop out)
+	if (Level && Level->At(Tile().X, Tile().Y) == TEXT('w') && GetCharacterMovement()->IsMovingOnGround() && FeetZ() < 30)
+	{
+		WheelSeenAt = GetWorld()->GetTimeSeconds();
+		return;
+	}
 	const FRotator Yaw(0, CamYaw, 0);
 	AddMovementInput(Yaw.Vector(), Input.Y);
 	AddMovementInput(FRotator(0, CamYaw + 90, 0).Vector(), Input.X);
+}
+
+void APBDCat::Look(float DYaw, float DPitch, float DZoom)
+{
+	CamYaw += DYaw;
+	CamPitch = FMath::Clamp(CamPitch + DPitch, -75.f, -4.f);
+	CamDist = FMath::Clamp(CamDist + DZoom, 140.f, 900.f);
 }
 
 void APBDCat::PressJump()
@@ -242,6 +259,11 @@ void APBDCat::PressReset()
 	if (APBDGameMode* GM = GetWorld()->GetAuthGameMode<APBDGameMode>()) GM->ResetCrates(this);
 }
 
+void APBDCat::ServerSetWheel_Implementation(bool bOn)
+{
+	bOnWheel = bOn;
+}
+
 void APBDCat::ServerReset_Implementation()
 {
 	PressReset();
@@ -252,6 +274,7 @@ void APBDCat::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME_CONDITION(APBDCat, Id, COND_InitialOnly);
 	DOREPLIFETIME(APBDCat, Carry);
+	DOREPLIFETIME(APBDCat, bOnWheel);
 }
 
 void APBDCat::BeginPlay()
@@ -357,8 +380,14 @@ void APBDCat::Tick(float Dt)
 	if (HasAuthority() && !GetController() && TestWalk <= 0 && !GetVelocity().IsNearlyZero() && GetCharacterMovement()->IsMovingOnGround())
 		GetCharacterMovement()->StopMovementImmediately();
 
-	// legs trot, the body bobs and the tail sways more when the cat is running
-	const float Speed = GetVelocity().Size2D();
+	// the player controlling this cat says whether it is running in a treadwheel
+	if (IsLocallyControlled() || (HasAuthority() && !GetController()))
+	{
+		const bool bWheel = GetWorld()->GetTimeSeconds() - WheelSeenAt < 0.15 && GetCharacterMovement()->IsMovingOnGround();
+		if (bWheel != bOnWheel) { bOnWheel = bWheel; if (!HasAuthority()) ServerSetWheel(bWheel); }
+	}
+	// legs trot, the body bobs and the tail sways more when the cat is running (or running in a wheel)
+	const float Speed = bOnWheel ? 320.f : GetVelocity().Size2D();
 	const bool bAir = GetCharacterMovement()->IsFalling();
 	WalkT += Dt * Speed / 22.f;
 	const float Stride = bAir ? 0 : FMath::Clamp(Speed / 300.f, 0.f, 1.f) * 34;

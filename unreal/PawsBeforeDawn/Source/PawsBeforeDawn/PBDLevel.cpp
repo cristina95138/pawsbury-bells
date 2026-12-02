@@ -119,6 +119,36 @@ bool FPBDLevel::Load(FString& OutError)
 		ViewAng = Nt->GetNumberField(TEXT("viewAng"));
 	}
 
+	if (const TSharedPtr<FJsonObject>* ChObj = nullptr; J->TryGetObjectField(TEXT("challenges"), ChObj))
+	{
+		const TSharedPtr<FJsonObject>& Ch = *ChObj;
+		for (const TSharedPtr<FJsonValue>& V : Ch->GetArrayField(TEXT("raceRings"))) RaceRings.Add(FIntPoint((int32)V->AsArray()[0]->AsNumber(), (int32)V->AsArray()[1]->AsNumber()));
+		for (const TSharedPtr<FJsonValue>& V : Ch->GetArrayField(TEXT("raceStart"))) RaceStart.Add(FIntPoint((int32)V->AsArray()[0]->AsNumber(), (int32)V->AsArray()[1]->AsNumber()));
+		HoistTop = Ch->GetNumberField(TEXT("hoistTop"));
+		LoftH = Ch->GetNumberField(TEXT("loftH"));
+		const TArray<TSharedPtr<FJsonValue>>& G = Ch->GetArrayField(TEXT("needleGreen"));
+		NeedleGreen = FVector2D(G[0]->AsNumber(), G[1]->AsNumber());
+	}
+	if (const TSharedPtr<FJsonObject>* WoodObj = nullptr; J->TryGetObjectField(TEXT("wood"), WoodObj))
+	{
+		const TSharedPtr<FJsonObject>& Wd = *WoodObj;
+		auto Pt = [&Wd](const TCHAR* F) { const TArray<TSharedPtr<FJsonValue>>& A = Wd->GetArrayField(F); return FIntPoint((int32)A[0]->AsNumber(), (int32)A[1]->AsNumber()); };
+		SouthGate = Pt(TEXT("southGate"));
+		Beacon = Pt(TEXT("beacon"));
+		LanternSpot = Pt(TEXT("lanternSpot"));
+		TimerTime = Wd->GetNumberField(TEXT("timer"));
+		LaunchV = Wd->GetNumberField(TEXT("launchV"));
+		MillTime = Wd->GetNumberField(TEXT("millTime"));
+	}
+	// seesaws are pairs of neighbouring seesaw tiles, as in the web version
+	for (int32 Y = 0; Y < H; Y++)
+		for (int32 X = 0; X < W && Y < Map.Num(); X++)
+		{
+			if (Map[Y][X] != TEXT('s')) continue;
+			if (X + 1 < W && Map[Y][X + 1] == TEXT('s')) Seesaws.Add({ FIntPoint(X, Y), FIntPoint(X + 1, Y) });
+			else if (Y + 1 < H && Map[Y + 1][X] == TEXT('s')) Seesaws.Add({ FIntPoint(X, Y), FIntPoint(X, Y + 1) });
+		}
+
 	if (W <= 0 || Map.Num() != H || Zones.Num() != H || Cats.Num() != 2 || Spawns.Num() != 2)
 	{
 		OutError = TEXT("level.json is missing parts of the level");

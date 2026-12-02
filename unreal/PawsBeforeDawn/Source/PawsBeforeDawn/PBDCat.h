@@ -31,11 +31,15 @@ public:
 	void PressJump();
 	void PressUse();
 	void PressReset();
+	// mouse look: turn, tilt and zoom the camera
+	void Look(float DYaw, float DPitch, float DZoom);
 
 	// 0 = Sunshine, 1 = Daydream; set by the host and sent to the other computer, which builds the cat from it
 	UPROPERTY(Replicated) int32 Id = 0;
 	// what the cat is carrying: "", "key", "basket" or "gkey" (a giant key)
 	UPROPERTY(Replicated) FString Carry;
+	// running in a treadwheel (set by whoever controls the cat, sent to the host)
+	UPROPERTY(Replicated) bool bOnWheel = false;
 	bool bToldFull = false;
 	float TestWalk = 0; // seconds left of walking forward on its own (test hook)
 	float CamYaw = 0, CamPitch = -26, CamDist = 345;
@@ -63,6 +67,8 @@ private:
 	void TrySetupFromGameState();
 	UFUNCTION(Server, Reliable) void ServerUse();
 	UFUNCTION(Server, Reliable) void ServerReset();
+	UFUNCTION(Server, Reliable) void ServerSetWheel(bool bOn);
+	double WheelSeenAt = -10;
 	bool bSetUp = false;
 
 	UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> Model;

@@ -1,0 +1,52 @@
+# Chapter 2, The Night of the Magpie: a full run from the moment the bell has rung, with both cats
+# on the dais. Run with: -pbdlocal -pbdnosave -pbdnight -pbdat=5,5,6,6 -pbdauto=<this file>
+
+until night=1 10
+log out of the tower, through the market and courtyard to the keep gate
+goto 0 8,6 11,6 12,6 13,6 14,5 23,5 24,6 25,6 33,6 34,6
+goto 1 8,5 9,6 11,6 12,6 13,6 14,5 23,5 24,6 25,6 33,7
+
+log Sunshine sneaks through the keep yard to the first giant key (starting again if the watch sees her)
+goretry 0 35,6 36,6 37,5 37,3 50,3
+until carry0=gkey 5
+
+log both slip down to the flooded cellar
+goretry 0 49,5 49,11 45,12 45,13 45,14
+goretry 1 35,6 36,7 36,11 37,12 44,12 44,13 44,14
+waitall
+
+log Daydream rides the raft to the island for the second giant key
+until raftz0<15.05 15
+goto 1 44,15.05
+until raftz0>16.95 10
+goto 1 44,18 40,18 38.3,18
+until carry1=gkey 5
+
+log Sunshine follows on the raft
+until raftz0<15.05 15
+goto 0 44,15.05
+until raftz0>16.95 10
+goto 0 44,18 46,19
+
+log the second raft carries them to the magpie's padlock, one at a time
+until raftz1<20.05 15
+goto 0 46,20.05
+until raftz1>21.95 10
+goto 0 46,23 47,23
+goto 1 40,19 45,19
+until raftz1<20.05 15
+goto 1 46,19 46,20.05
+until raftz1>21.95 10
+goto 1 46,23 44,23
+
+log both giant keys turn together
+goto 0 46,23
+use 0
+use 1
+until padlock=1 3
+
+log Magnolia gives everything back
+goto 0 45,23 45,25
+talk 0
+until ch2=1 5
+end

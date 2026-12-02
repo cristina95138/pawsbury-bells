@@ -101,8 +101,14 @@ Online, each player can use either set of keys. Esc goes back to the title scree
   island (miss one and you climb back onto the stones). Both giant keys turned together open the
   magpie's padlock, and Magnolia gives Pawsbury's treasures back.
 
-Still to come: chapter 1's three side challenges (the rooftop race, the bunting carry and the
-granary hoist), sound, the map, and chapters 3 to 6. The gates to later chapters stand open, so
+- **Chapter 3, the Moonlight Festival**: the south gate opens into the Whispering Wood. A timer
+  stone holds the hedge gate open for a moment; a seesaw launches the other cat onto the mossy
+  rocks; both treadwheels at once turn the windmill; a second seesaw reaches the Moon Lantern on
+  the gallery; carrying it to the hilltop beacon together starts the festival.
+- Chapter 1's side challenges Pepper's rooftop race and Bertram's granary hoist.
+- The mouse turns and tilts the camera (the wheel zooms).
+
+Still to come: the bunting carry, sound, the map, and chapters 4 to 6. The gates to later chapters stand open, so
 the whole village can be explored.
 
 ## How it looks
@@ -118,6 +124,21 @@ material changes:
 light, and a post-process pass adds bloom, soft shading in corners and a slight vignette. The
 cats' cameras use a gentle depth of field. On screen, text uses the engine's Roboto font on dark
 cards with a gold accent.
+
+## Full-run tests
+
+The autopilot plays a chapter from start to finish, walking real routes (no teleporting), to
+prove it can be completed. Scripts are in `unreal/Tests` (see `PBDAutopilot.cpp` for the
+commands); each prints PASS or FAIL with the reason to `Saved/Logs/PawsBeforeDawn.log`:
+
+| Script | Start with | What it plays |
+|---|---|---|
+| `ch1.txt` | `-pbdlocal` | chapter 1 from a new game to ringing the bell |
+| `side.txt` | `-pbdat=2,21,3,21` | the rooftop race and the granary hoist |
+| `ch2.txt` | `-pbdnight -pbdat=5,5,6,6` | chapter 2 from the dais to the magpie |
+| `ch3.txt` | `-pbdch3 -pbdat=45,25,44,23` | chapter 3 from the treasure room to the festival |
+
+Add `-pbdnosave -pbdauto=<script>` to the game's command line.
 
 ## Test hooks
 

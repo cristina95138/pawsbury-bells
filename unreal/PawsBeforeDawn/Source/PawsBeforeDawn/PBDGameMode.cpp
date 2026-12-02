@@ -26,7 +26,7 @@ APBDGameMode::APBDGameMode()
 void APBDGameMode::Tick(float Dt)
 {
 	Super::Tick(Dt);
-	if (Mode != EPBDMode::Title) StoryTick(Dt);
+	if (Mode != EPBDMode::Title) { AutoTick(Dt); StoryTick(Dt); }
 }
 
 void APBDGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
@@ -125,7 +125,13 @@ void APBDGameMode::SaveNow()
 		P.CamYaw.Add(C->CamYaw);
 	}
 	P.PlaySeconds = PlaySeconds + (float)(GetWorld()->GetTimeSeconds() - StartedAt);
-	P.Version = 3;
+	P.Version = 4;
+	P.bChapter3Started = S->bChapter3Started;
+	P.bMillDone = S->MillP >= 1;
+	P.LanternState = S->LanternState;
+	P.bChapter3Done = S->bChapter3Done;
+	P.bRaceDone = S->bRaceDone;
+	P.bLoftDone = S->bLoftDone;
 	P.bNight = S->NightStartAt >= 0;
 	P.bChapter2Done = S->bChapter2Done;
 	P.Pieces = S->Pieces;
@@ -164,6 +170,14 @@ void APBDGameMode::Restore(const FPBDProgress& P)
 	S->bLeversDone = P.bLeversDone;
 	S->bChapter1Done = P.bChapter1Done;
 	S->bChapter2Done = P.bChapter2Done;
+	S->bChapter3Started = P.bChapter3Started;
+	S->MillP = P.bMillDone ? 1.f : 0.f;
+	S->LanternState = P.LanternState;
+	S->bChapter3Done = P.bChapter3Done;
+	S->bRaceDone = P.bRaceDone;
+	S->bLoftDone = P.bLoftDone;
+	if (P.bChapter2Done) S->Chapter2DoneAt = S->GetServerWorldTimeSeconds() - 100;
+	if (P.bChapter3Done) { S->LanternState = 3; S->FestivalAt = S->GetServerWorldTimeSeconds() - 100; }
 	// after the bell: straight into the night (if it was saved mid-magic, the night starts in a moment)
 	if (P.bChapter1Done) S->BellRungAt = S->GetServerWorldTimeSeconds() - 100;
 	if (P.bNight) S->NightStartAt = S->GetServerWorldTimeSeconds();
@@ -248,6 +262,23 @@ void APBDGameMode::TestHooks()
 	// -pbdpieces=N starts with N bell pieces (for testing the ending)
 	int32 Pieces = 0;
 	if (FParse::Value(Cmd, TEXT("pbdpieces="), Pieces)) GS()->Pieces = Pieces;
+	// starting part-way through the story: leave the world as a real playthrough would have
+	auto OpenAll = [this](TCHAR From, TCHAR To)
+	{
+		const FPBDLevel& Lv = GS()->Level;
+		for (int32 Y = 0; Y < Lv.H; Y++) for (int32 X = 0; X < Lv.W; X++) if (Lv.At(X, Y) == From) GS()->ChangeTile(X, Y, To);
+	};
+	if (FParse::Param(Cmd, TEXT("pbdnight")) || FParse::Param(Cmd, TEXT("pbdch3"))) { OpenAll(TEXT('+'), TEXT('/')); OpenAll(TEXT('Y'), TEXT('Z')); GS()->bLeversDone = true; }
+	if (FParse::Param(Cmd, TEXT("pbdch3"))) { OpenAll(TEXT('X'), TEXT(',')); OpenAll(TEXT('G'), TEXT('U')); GS()->NightStartAt = GS()->GetServerWorldTimeSeconds(); }
+	// -pbdch3 starts at the beginning of chapter 3 (the south gate opens a moment later)
+	if (FParse::Param(Cmd, TEXT("pbdch3"))) { GS()->Pieces = 3; GS()->bChapter1Done = true; GS()->BellRungAt = GS()->GetServerWorldTimeSeconds() - 100; GS()->bChapter2Done = true; GS()->Chapter2DoneAt = GS()->GetServerWorldTimeSeconds() - 100; }
+	// -pbdauto=FILE plays the game from a script (see PBDAutopilot.cpp)
+	FString AutoFile;
+	if (Cats.Num() == 2 && FParse::Value(Cmd, TEXT("pbdauto="), AutoFile, false)) LoadAutopilot(AutoFile);
+	// -pbdfest starts with the Moon Lantern already being carried (use with -pbdcarry=lantern)
+	if (FParse::Param(Cmd, TEXT("pbdfest"))) { GS()->MillP = 1; GS()->LanternState = 2; }
+	// -pbdmill starts with the windmill turning and the lantern on the gallery
+	if (FParse::Param(Cmd, TEXT("pbdmill"))) { GS()->MillP = 1; GS()->LanternState = 1; }
 	// -pbdnight starts after the bell has rung (night falls a moment later)
 	if (FParse::Param(Cmd, TEXT("pbdnight"))) { GS()->Pieces = 3; GS()->bChapter1Done = true; GS()->BellRungAt = GS()->GetServerWorldTimeSeconds() - 100; }
 	// -pbdcarry=KIND gives both cats something to carry
@@ -292,8 +323,8 @@ void APBDGameMode::TestHooks()
 			const APBDGameState* St = GS();
 			FString Crates;
 			for (TActorIterator<APBDCrate> It(GetWorld()); It; ++It) Crates += FString::Printf(TEXT("%d,%d "), It->Tile.X, It->Tile.Y);
-			UE_LOG(LogTemp, Display, TEXT("PBDSTORY %.1f pieces %d fish %d gates %d levers %d dialog %d/%d quests [%s] done [%s] ch1 %d night %.1f seen %d ch2 %d carry [%s|%s] crates %s"), GetWorld()->GetTimeSeconds(), St->Pieces, St->Fish, St->GatesOpen, St->bLeversDone, St->DialogNpc, St->DialogLine,
-				*FString::Join(St->Quests, TEXT(";")), *FString::Join(St->QuestsDone, TEXT(";")), St->bChapter1Done, St->NightTime(), St->GuardsSeeing, St->bChapter2Done, *Cats[0]->Carry, *Cats[1]->Carry, *Crates);
+			UE_LOG(LogTemp, Display, TEXT("PBDSTORY %.1f pieces %d fish %d gates %d levers %d dialog %d/%d quests [%s] done [%s] ch1 %d night %.1f seen %d ch2 %d ch3 %d mill %.2f lantern %d gates %d carry [%s|%s] crates %s"), GetWorld()->GetTimeSeconds(), St->Pieces, St->Fish, St->GatesOpen, St->bLeversDone, St->DialogNpc, St->DialogLine,
+				*FString::Join(St->Quests, TEXT(";")), *FString::Join(St->QuestsDone, TEXT(";")), St->bChapter1Done, St->NightTime(), St->GuardsSeeing, St->bChapter2Done, St->bChapter3Started + St->bChapter3Done, St->MillP, St->LanternState, St->GatesOpen, *Cats[0]->Carry, *Cats[1]->Carry, *Crates);
 			for (APBDCat* C : Cats)
 			{
 				const UObject* B = C->GetCharacterMovement()->GetMovementBaseObject();

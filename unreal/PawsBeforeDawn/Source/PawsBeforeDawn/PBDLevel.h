@@ -36,6 +36,15 @@ struct FPBDLevel
 	TArray<FPBDGuard> Guards;
 	TArray<FIntPoint> KeepSpawn, Docks;
 	FString SightBlock;
+	// chapter 1's side challenges
+	TArray<FIntPoint> RaceRings, RaceStart;
+	float HoistTop = 2.3f, LoftH = 2.4f;
+	FVector2D NeedleGreen = FVector2D(0.38f, 0.62f);
+	// chapter 3, the Moonlight Festival
+	FIntPoint SouthGate = FIntPoint(6, 27), Beacon = FIntPoint(33, 30), LanternSpot = FIntPoint(41, 34);
+	float TimerTime = 2.4f, LaunchV = 7.6f, MillTime = 6.f;
+	// seesaws: pairs of neighbouring seesaw tiles
+	TArray<TPair<FIntPoint, FIntPoint>> Seesaws;
 	float RaftH = 0.12f, RaftSpeed = 1.1f, RaftPause = 1.6f, ViewLen = 3.3f, ViewAng = 0.62f;
 	// where a raft is (in tiles) T seconds into the night, as raftPos() in the web version
 	FVector2D RaftPos(int32 I, float T) const;

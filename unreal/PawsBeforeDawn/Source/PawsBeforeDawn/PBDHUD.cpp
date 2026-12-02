@@ -228,7 +228,8 @@ void APBDHUD::DrawHUD()
 	const double Now = GetWorld()->GetTimeSeconds();
 	const float ServerNow = GS->GetServerWorldTimeSeconds();
 	const float Since1 = ServerNow - GS->BellRungAt, Since2 = ServerNow - GS->Chapter2DoneAt;
-	const bool bEnding = (GS->bChapter1Done && Since1 >= 0 && Since1 < 9) || (GS->bChapter2Done && Since2 >= 0 && Since2 < 9);
+	const float Since3 = ServerNow - GS->FestivalAt;
+	const bool bEnding = (GS->bChapter1Done && Since1 >= 0 && Since1 < 9) || (GS->bChapter2Done && Since2 >= 0 && Since2 < 9) || (GS->bChapter3Done && Since3 >= 0 && Since3 < 9);
 	const bool bTalking = GS->InDialog();
 	DrawWorldLabels(GS, Cat);
 
@@ -279,6 +280,35 @@ void APBDHUD::DrawHUD()
 		Txt(TEXT("Same home network: they type this.  Internet: forward UDP port 7777 and share your public address."), W / 2, AY + 38 * S, 11 * S, Soft, false, EAlign::Centre);
 	}
 
+	// the granary crank: a gauge with a green zone and a swinging needle, while a cat stands at the crank
+	for (int32 Y = 0; Y < GS->Level.H && !bTalking; Y++)
+		for (int32 X = 0; X < GS->Level.W; X++)
+		{
+			if (GS->Level.At(X, Y) != TEXT('j') || FVector::Dist2D(FPBDLevel::TileCentre(X, Y), Cat->GetActorLocation()) > 160) continue;
+			const float GW = 260 * S, GX = W / 2 - GW / 2, GY = H * 0.62f;
+			Card(GX - 14 * S, GY - 34 * S, GW + 28 * S, 66 * S, 0.8f, false);
+			Txt(TEXT("F when the needle is in the green"), W / 2, GY - 26 * S, 12 * S, Soft, false, EAlign::Centre);
+			DrawRect(FLinearColor(1, 1, 1, 0.12f), GX, GY, GW, 14 * S);
+			DrawRect(FLinearColor(0.4f, 0.85f, 0.45f, 0.9f), GX + GW * GS->Level.NeedleGreen.X, GY, GW * (GS->Level.NeedleGreen.Y - GS->Level.NeedleGreen.X), 14 * S);
+			DrawRect(Cream, GX + GW * GS->Needle() - 2 * S, GY - 5 * S, 4 * S, 24 * S);
+			Txt(FString::Printf(TEXT("hoist %d%%"), FMath::RoundToInt(GS->HoistH / FMath::Max(0.1f, GS->Level.HoistTop) * 100)), W / 2, GY + 18 * S, 11 * S, Gold, true, EAlign::Centre);
+		}
+	// the rooftop race: a countdown, then this cat's progress and a marker on its next ring
+	if (GS->bRaceOn)
+	{
+		const float ToGo = GS->RaceGoAt - ServerNow;
+		if (ToGo > 0) Txt(FString::FromInt(FMath::CeilToInt(ToGo)), W / 2, H * 0.3f, 72 * S, Gold, true, EAlign::Centre);
+		else if (ToGo > -0.8f) Txt(TEXT("GO!"), W / 2, H * 0.3f, 72 * S, Gold, true, EAlign::Centre);
+		const int32 Prog = GS->RaceProg.IsValidIndex(Cat->Id) ? GS->RaceProg[Cat->Id] : 0;
+		if (GS->RaceWinner < 0) Txt(FString::Printf(TEXT("RING %d / %d"), FMath::Min(Prog + 1, GS->Level.RaceRings.Num()), GS->Level.RaceRings.Num()), W / 2, 112 * S, 16 * S, Gold, true, EAlign::Centre);
+		if (GS->Level.RaceRings.IsValidIndex(Prog))
+		{
+			const FIntPoint R = GS->Level.RaceRings[Prog];
+			const TCHAR RC = GS->Level.At(R.X, R.Y);
+			const FVector P = Project(FPBDLevel::TileCentre(R.X, R.Y, (RC == TEXT('F') ? GS->Level.FenceH : GS->Level.SurfaceOf(RC)) * PBD_TILE + 120));
+			if (P.Z > 0) Txt(TEXT("v"), P.X, P.Y - 20 * S, 26 * S, Gold, true, EAlign::Centre);
+		}
+	}
 	if (bTalking) DrawDialog(GS);
 	else
 	{
@@ -308,12 +338,14 @@ void APBDHUD::DrawHUD()
 		if (Cat->Carry == TEXT("key")) Carry = TEXT("carrying the tower key");
 		else if (Cat->Carry == TEXT("basket")) Carry = TEXT("carrying Mother Pip's basket");
 		else if (Cat->Carry == TEXT("gkey")) Carry = TEXT("carrying a giant golden key");
+		else if (Cat->Carry == TEXT("lantern")) Carry = TEXT("carrying the Moon Lantern");
 		const float RY = H - (Carry.IsEmpty() ? 44 : 60) * S;
 		Txt(Cat->CatName(), W - 22 * S, RY, 17 * S, CatCol, true, EAlign::Right);
 		if (!Carry.IsEmpty()) Txt(Carry, W - 22 * S, RY + 24 * S, 12 * S, Soft, false, EAlign::Right);
 	}
 
 	// chapter endings
-	if (GS->bChapter2Done && Since2 >= 0 && Since2 < 9) DrawEnding(TEXT("CHAPTER 2 COMPLETE"), TEXT("Pawsbury's treasures are home again!"), Since2);
+	if (GS->bChapter3Done && Since3 >= 0 && Since3 < 9) DrawEnding(TEXT("CHAPTER 3 COMPLETE"), TEXT("The Moonlight Festival begins!"), Since3);
+	else if (GS->bChapter2Done && Since2 >= 0 && Since2 < 9) DrawEnding(TEXT("CHAPTER 2 COMPLETE"), TEXT("Pawsbury's treasures are home again!"), Since2);
 	else if (GS->bChapter1Done && Since1 >= 0 && Since1 < 9) DrawEnding(TEXT("CHAPTER 1 COMPLETE"), TEXT("The bell of Pawsbury rings again!"), Since1);
 }

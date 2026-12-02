@@ -135,7 +135,8 @@ void APBDGameMode::StoryTick(float Dt)
 						if (FMath::Abs(C->GetActorLocation().X - X * PBD_TILE) < 50 + 26 && FMath::Abs(C->GetActorLocation().Y - Y * PBD_TILE) < 50 + 26) bHold = true;
 			}
 		const bool bWas = (S->GatesOpen >> G) & 1;
-		if ((Plates > 0 && Down == Plates) || (bWas && bHold)) Open |= 1 << G;
+		const bool bHeld = G == 3 ? TimerT > 0 : (Plates > 0 && Down == Plates);
+		if (bHeld || (bWas && bHold)) Open |= 1 << G;
 	}
 	S->GatesOpen = Open;
 
@@ -161,6 +162,8 @@ void APBDGameMode::StoryTick(float Dt)
 	}
 	else if (OnDais < 2) bDaisWarned = false;
 	NightTick(Dt);
+	WoodTick(Dt);
+	ChallengeTick(Dt);
 }
 
 void APBDGameMode::PickUp(APBDCat* C, int32 Item)
@@ -215,6 +218,9 @@ bool APBDGameMode::QuestDone(const FString& Kind) const
 	if (Kind == TEXT("hen")) return S->bBasket;
 	if (Kind == TEXT("dog")) return S->Pieces >= 3;
 	if (Kind == TEXT("owl")) return S->TowerDoorOpen();
+	if (Kind == TEXT("fox")) return S->bChapter3Done;
+	if (Kind == TEXT("squirrel")) return S->bRaceDone;
+	if (Kind == TEXT("badger")) return S->bLoftDone;
 	return false;
 }
 
@@ -230,6 +236,7 @@ void APBDGameMode::Interact(APBDCat* C)
 	const TArray<FIntPoint> Levers = LeverTiles();
 	for (int32 I = 0; I < Levers.Num(); I++)
 		if (FVector::Dist2D(FPBDLevel::TileCentre(Levers[I].X, Levers[I].Y), C->GetActorLocation()) < 125) { PullLever(I); return; }
+	if (TryCrank(C)) return;
 	if (TryPadlock(C)) return;
 	C->TryPullUp();
 }
@@ -306,8 +313,8 @@ void APBDGameMode::OpenDialog(int32 Index, APBDCat* C)
 	}
 	const TMap<FString, int32> State = {
 		{ TEXT("pieces"), S->Pieces }, { TEXT("basket"), S->bBasket }, { TEXT("justDelivered"), bJustDelivered },
-		{ TEXT("doorOpen"), S->TowerDoorOpen() }, { TEXT("night"), S->NightStartAt >= 0 }, { TEXT("ch3"), S->bChapter2Done }, { TEXT("race"), 0 },
-		{ TEXT("rope"), 0 }, { TEXT("loft"), 0 }, { TEXT("mill"), 0 }, { TEXT("duckJust"), 0 }, { TEXT("ducks"), 0 } };
+		{ TEXT("doorOpen"), S->TowerDoorOpen() }, { TEXT("night"), S->NightStartAt >= 0 }, { TEXT("ch3"), S->bChapter2Done }, { TEXT("race"), S->bRaceDone },
+		{ TEXT("rope"), 0 }, { TEXT("loft"), S->bLoftDone }, { TEXT("mill"), S->MillP >= 1 }, { TEXT("duckJust"), 0 }, { TEXT("ducks"), 0 } };
 	int32 Variant = 0;
 	for (int32 I = 0; I < N.Talk.Num(); I++) if (WhenTrue(N.Talk[I].When, State)) { Variant = I; break; }
 	S->DialogVariant = Variant;
@@ -320,7 +327,7 @@ void APBDGameMode::OpenDialog(int32 Index, APBDCat* C)
 bool APBDGameMode::IsQuestPorted(const FString& Quest) const
 {
 	// the side challenges (race, bunting, granary hoist) are not in this version yet
-	return Quest != TEXT("Win the rooftop race") && Quest != TEXT("Carry the bunting to the maypole") && Quest != TEXT("Reach the granary loft");
+	return Quest != TEXT("Carry the bunting to the maypole");
 }
 
 void APBDGameMode::AdvanceDialog()
@@ -332,7 +339,8 @@ void APBDGameMode::AdvanceDialog()
 	S->DialogNpc = -1;
 	// the magpie gives everything back once her padlock is open: the end of chapter 2
 	if (Start == TEXT("ch3") && S->PadlockOpen()) FinishChapter2();
-	if (Start == TEXT("race") || Start == TEXT("rope"))
+	if (Start == TEXT("race")) StartRace();
+	else if (Start == TEXT("rope"))
 		S->Toast(TEXT("This challenge isn't in the Unreal version yet. It's coming soon!"));
 }
 

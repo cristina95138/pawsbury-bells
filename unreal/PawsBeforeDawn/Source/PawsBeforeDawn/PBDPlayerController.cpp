@@ -97,6 +97,16 @@ void APBDPlayerController::PlayerTick(float Dt)
 		ReadKeys(Daydream, Me->Partner, Dt);
 	}
 	if (Me && WasInputKeyJustPressed(EKeys::R)) Me->PressReset();
+	// the mouse turns and tilts the camera of the cat played with this keyboard and mouse; the wheel zooms
+	if (Me && (GS->Mode == EPBDMode::Online || Me->Id == 0))
+	{
+		float MX = 0, MY = 0;
+		GetInputMouseDelta(MX, MY);
+		float Zoom = 0;
+		if (WasInputKeyJustPressed(EKeys::MouseScrollUp)) Zoom -= 45;
+		if (WasInputKeyJustPressed(EKeys::MouseScrollDown)) Zoom += 45;
+		if (MX != 0 || MY != 0 || Zoom != 0) Me->Look(MX * 0.35f, MY * 0.35f, Zoom);
+	}
 	ReadPad(Me, Dt);
 }
 

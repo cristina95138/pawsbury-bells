@@ -13,6 +13,25 @@
 
 class APBDCat;
 
+// the autopilot's plan for one cat (PBDAutopilot.cpp)
+struct FAutoCat
+{
+	TArray<FVector2D> Path, Full;
+	FVector2D HoldAt = FVector2D::ZeroVector;
+	FVector LastPos = FVector::ZeroVector;
+	float Best = 1e9f, ProgressAt = 0, LeapAt = 0; // LeapAt: jump when this close to the end (tiles), for a run-up
+	bool bHold = false, bRetry = false;
+};
+struct FAutopilot
+{
+	TArray<FString> Lines;
+	int32 Step = 0, Caught = 0;
+	float StepStart = 0, LastPress = 0, CaughtAt = -10;
+	bool bOn = false, bPressed = false, bLogged = false;
+	bool Pressed = false;
+	FAutoCat Cat[2];
+};
+
 UCLASS()
 class APBDGameMode : public AGameModeBase
 {
@@ -36,6 +55,8 @@ public:
 	// the story (PBDStory.cpp)
 	void Interact(APBDCat* C);
 	void ResetCrates(APBDCat* C);
+	// a cat landed (on the host): seesaws launch the other cat (PBDWood.cpp)
+	void OnCatLanded(APBDCat* C, float FallSpeed);
 
 private:
 	APBDGameState* GS() const { return GetGameState<APBDGameState>(); }
@@ -59,6 +80,20 @@ private:
 	bool CanSee(const FVector2D& Guard, float Yaw, const APBDCat* C) const;
 	bool TryPadlock(APBDCat* C);
 	void FinishChapter2();
+	// chapter 3 (PBDWood.cpp)
+	void StartChapter3();
+	// chapter 1's side challenges (PBDChallenges.cpp)
+	bool TryCrank(APBDCat* C);
+	void ChallengeTick(float Dt);
+	void StartRace();
+	// the autopilot (PBDAutopilot.cpp)
+	void LoadAutopilot(const FString& File);
+	void AutoTick(float Dt);
+	float AutoValue(const FString& Name) const;
+	bool AutoCond(const FString& Cond) const;
+	void AutoFinish(bool bPass, const FString& Why);
+	FAutopilot Auto;
+	void WoodTick(float Dt);
 
 	UPROPERTY() TArray<TObjectPtr<APBDCat>> Cats;
 	UPROPERTY() TObjectPtr<AActor> TitleCamera;
@@ -69,6 +104,8 @@ private:
 	FTimerHandle AutosaveTimer;
 	TMap<int32, float> PushTime, BumpTime, HintUntil;
 	bool bDaisWarned = false;
-	float CaughtT = 0;
+	float CaughtT = 0, TimerT = 0, HoistV = 0;
+	bool bToldWheel = false;
+	TSet<int32> ToldLaunch, ToldSeesaw;
 	float LockTurnedAt[2] = { -99, -99 };
 };

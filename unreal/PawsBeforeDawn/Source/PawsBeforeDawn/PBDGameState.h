@@ -60,6 +60,27 @@ public:
 	float NightTime() const { return NightStartAt >= 0 ? GetServerWorldTimeSeconds() - NightStartAt : 0.f; }
 	bool PadlockOpen() const;
 
+	// --- chapter 1's side challenges ---
+	float Needle() const; // the crank gauge's needle, 0 to 1
+	UPROPERTY(Replicated) float HoistH = 0;        // the hoist platform's height, in tiles
+	UPROPERTY(Replicated) float CrankSpin = 0;
+	UPROPERTY(Replicated) bool bLoftDone = false;
+	UPROPERTY(Replicated) bool bRaceOn = false;
+	UPROPERTY(Replicated) bool bRaceDone = false;
+	UPROPERTY(Replicated) float RaceGoAt = -100;   // server time the race starts (after the countdown)
+	UPROPERTY(Replicated) float RaceEndAt = -100;
+	UPROPERTY(Replicated) int32 RaceWinner = -1;
+	UPROPERTY(Replicated) TArray<int32> RaceProg;  // rings each cat has touched
+	bool InRaceCountdown() const { return bRaceOn && GetServerWorldTimeSeconds() < RaceGoAt; }
+
+	// --- chapter 3, the Moonlight Festival ---
+	UPROPERTY(Replicated) bool bChapter3Started = false;
+	UPROPERTY(Replicated) float MillP = 0;              // the windmill: 0 still, 1 turning
+	UPROPERTY(Replicated) uint8 LanternState = 0;       // 0 locked in the mill, 1 on the gallery, 2 carried, 3 on the beacon
+	UPROPERTY(Replicated) float FestivalAt = -100;      // server time the festival began
+	UPROPERTY(Replicated) bool bChapter3Done = false;
+	UPROPERTY(Replicated) TArray<float> SeesawKickAt;  // server time each seesaw was last landed on
+
 	UPROPERTY(Replicated) int32 Pieces = 0;
 	UPROPERTY(Replicated) int32 Fish = 0;
 	UPROPERTY(Replicated) TArray<uint8> TakenItems;

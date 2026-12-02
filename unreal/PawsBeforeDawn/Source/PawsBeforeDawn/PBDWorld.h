@@ -73,6 +73,10 @@ private:
 	void BuildNpc(const FPBDLevel& L, int32 Index);
 	void BuildNight(const FPBDLevel& L);
 	void NightTick(float Dt);
+	void BuildWood(const FPBDLevel& L);
+	void WoodTick(float Dt);
+	void BuildChallenges(const FPBDLevel& L);
+	void ChallengeTick(float Dt);
 	void Box(const FVector& Min, const FVector& Max, const FPBDPaint& P, EPBDCollide C = EPBDCollide::Solid);
 	void TileBox(int32 X, int32 Y, float Z0, float Z1, const FPBDPaint& P, EPBDCollide C = EPBDCollide::Solid);
 	void Shape(UStaticMesh* Mesh, const FVector& Centre, const FVector& Size, const FPBDPaint& P, EPBDCollide C = EPBDCollide::None, const FRotator& Rot = FRotator::ZeroRotator);
@@ -110,10 +114,19 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> Lamps;
 	UPROPERTY() TObjectPtr<class UPostProcessComponent> Post;
 	float ShownNight = -1;
+	// chapter 3 and the night sky (PBDWorldWood.cpp)
+	FMover Sails, GalleryLantern, Hoist;
+	TArray<FMover> RaceRings;
+	TArray<FMover> Wheels, Seesaws;
+	TArray<FIntPoint> WheelTiles;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> BeaconFire;
+	UPROPERTY() TObjectPtr<UPointLightComponent> BeaconLight;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> MoonPart;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Stars;
 	TArray<FIntPoint> Levers;
 	float GateAnim[4] = { 0, 0, 0, 0 };
 
 	struct FSpark { TObjectPtr<UStaticMeshComponent> C; FVector Vel; float Life = 0, Max = 1, Size = 1; };
-	TArray<FSpark> Sparks;
+	TArray<FSpark> Sparks, Fireflies, SkyLanterns;
 	double Clock = 0;
 };
